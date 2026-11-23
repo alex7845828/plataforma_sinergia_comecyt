@@ -1,16 +1,18 @@
 import { catalogo } from "./catalogo.js";
 import { preguntasModulos } from "./preguntasModulos.js";
 import { preguntasSeguridadDigital } from "./preguntasSeguridadDigital.js";
+import { preguntasClasicas } from "./preguntasClasicas.js";
 
 export const MINIMO_APROBACION = 80;
-const bancos = { 7: preguntasSeguridadDigital, ...preguntasModulos };
+const bancos = { ...preguntasClasicas, 7: preguntasSeguridadDigital, ...preguntasModulos };
 
 const evaluaciones = new Map(catalogo.filter(modulo => bancos[modulo.id]).map(modulo => {
-  const numero = modulo.lecciones.findIndex(leccion => leccion.evaluacion && leccion.puntajeMaximo) + 1;
-  const { nombre, puntajeMaximo } = modulo.lecciones[numero - 1];
+  const numero = modulo.lecciones.findIndex(leccion => leccion.evaluacion) + 1;
+  const { nombre, puntajeMaximo = 15 } = modulo.lecciones[numero - 1];
   const preguntas = bancos[modulo.id];
   const publicas = preguntas.map(([enunciado, opciones]) => ({ enunciado, opciones }));
-  return [modulo.id, { moduloId: modulo.id, numero, nombre, puntajeMaximo, preguntas, publicas }];
+  return [modulo.id, { moduloId: modulo.id, numero, nombre, puntajeMaximo, preguntas, publicas,
+    minimo: modulo.id <= 4 ? 70 : MINIMO_APROBACION, maxIntentos: modulo.id === 1 ? 5 : modulo.id <= 4 ? 2 : null }];
 }));
 
 export const modulosEvaluadosEnServidor = [...evaluaciones.keys()];

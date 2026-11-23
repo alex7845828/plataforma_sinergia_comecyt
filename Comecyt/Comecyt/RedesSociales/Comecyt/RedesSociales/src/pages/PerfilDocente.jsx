@@ -1,363 +1,49 @@
-import { useEffect, useState } from "react";
-import axios from "axios";
-import "../Css/PerfilDocente.css";
+import { useState } from "react";
+import { Camera, KeyRound, Pencil, UserRound } from "lucide-react";
+import { useAuth } from "../context/auth";
+import useConsultaDocente from "../hooks/useConsultaDocente";
+import { CabeceraDocente, EstadoConsultaDocente } from "../Components/docente/DocenteUI";
+import { PORTADAS_MODULOS } from "../curso/portadasModulos";
 
 export default function PerfilDocente() {
-  const [docente, setDocente] = useState(null);
-  const [loading, setLoading] = useState(true);
-
-  // Estados de modos
-  const [modoEditar, setModoEditar] = useState(false);
-  const [modoPassword, setModoPassword] = useState(false);
-
-  // Estados de contraseña
-  const [passwordActual, setPasswordActual] = useState("");
-  const [nuevaContrasena, setNuevaContrasena] = useState("");
-  const [confirmarContrasena, setConfirmarContrasena] = useState("");
-
-  // Ver/Ocultar
-  const [verPassActual, setVerPassActual] = useState(false);
-  const [verPass, setVerPass] = useState(false);
-  const [verPass2, setVerPass2] = useState(false);
-
-  // 🔔 Toast notificaciones
-  const [toast, setToast] = useState({
-    visible: false,
-    message: "",
-    type: "info", // "success" | "error" | "info"
-  });
-
-  const showToast = (message, type = "info") => {
-    setToast({ visible: true, message, type });
-    setTimeout(() => {
-      setToast((t) => ({ ...t, visible: false }));
-    }, 3000);
-  };
-
-  // Config axios con token
-  const getAuthHeaders = () => {
-    const token = localStorage.getItem("token");
-    return {
-      headers: {
-        Authorization: `Bearer ${token}`,
-        "Content-Type": "application/json",
-      },
-    };
-  };
-
-  useEffect(() => {
-    const correo = localStorage.getItem("correo");
-    const token = localStorage.getItem("token");
-
-    if (!correo || !token) {
-      showToast("Sesión expirada. Inicia sesión de nuevo.", "error");
-      setLoading(false);
-      return;
-    }
-
-    const fetchData = async () => {
-      try {
-        const res = await axios.post(
-          "/api/docente/datos",
-          { correo },
-          getAuthHeaders()
-        );
-        setDocente(res.data.docente);
-      } catch (err) {
-        console.error("Error al cargar datos del docente:", err);
-        if (err.response?.status === 401) {
-          showToast("Sesión expirada. Inicia sesión de nuevo.", "error");
-          localStorage.clear();
-        } else {
-          showToast(
-            "No se pudo cargar tu perfil de docente. Intenta más tarde.",
-            "error"
-          );
-        }
-      } finally {
-        setLoading(false);
-      }
-    };
-
-    fetchData();
-  }, []);
-
-  // Mientras se cargan los datos
-  if (loading) {
-    return (
-      <div className="perfil-docente-root">
-        {toast.visible && (
-          <div className={`toast toast-${toast.type}`}>{toast.message}</div>
-        )}
-        <p style={{ textAlign: "center", marginTop: "2rem" }}>
-          Cargando perfil...
-        </p>
-      </div>
-    );
-  }
-
-  if (!docente) {
-    return (
-      <div className="perfil-docente-root">
-        {toast.visible && (
-          <div className={`toast toast-${toast.type}`}>{toast.message}</div>
-        )}
-        <p style={{ textAlign: "center", marginTop: "2rem" }}>
-          No se encontraron datos. Inicia sesión.
-        </p>
-      </div>
-    );
-  }
-
-  // 🟦 Guardar edición
-  const guardarDatos = async () => {
-    if (!docente.nombre.trim() || !docente.apellido.trim() || !docente.correo.trim()) {
-      showToast("Todos los campos son obligatorios", "error");
-      return;
-    }
-
+  const consulta = useConsultaDocente("/api/docente/datos", "post");
+  const { api, actualizarUsuario } = useAuth();
+  const [borrador, setBorrador] = useState(null);
+  const [cambiarClave, setCambiarClave] = useState(false);
+  const [ocupado, setOcupado] = useState(false);
+  const [mensaje, setMensaje] = useState(null);
+  const docente = consulta.datos?.docente;
+  async function guardarDatos(e) {
+    e.preventDefault(); if (ocupado) return;
+    setOcupado(true); setMensaje(null);
     try {
-      await axios.put(
-        "/api/docente/actualizar",
-        docente,
-        getAuthHeaders()
-      );
-      localStorage.setItem("correo", docente.correo);
-      showToast("Datos actualizados correctamente ✅", "success");
-      setModoEditar(false);
-    } catch (err) {
-      console.error(err);
-      if (err.response?.status === 401) {
-        showToast("Sesión expirada. Inicia sesión de nuevo.", "error");
-      } else {
-        showToast(
-          err.response?.data?.error || "Ocurrió un error al actualizar los datos.",
-          "error"
-        );
-      }
-    }
-  };
-
-  const cancelarEdicion = () => {
-    setModoEditar(false);
-    showToast("Edición cancelada. No se guardaron cambios.", "info");
-  };
-
-  // 🟥 Guardar nueva contraseña
-  const guardarPassword = async () => {
-    if (!passwordActual || !nuevaContrasena || !confirmarContrasena) {
-      showToast("Completa todos los campos", "error");
-      return;
-    }
-
-    if (nuevaContrasena !== confirmarContrasena) {
-      showToast("Las contraseñas nuevas no coinciden", "error");
-      return;
-    }
-
-    if (nuevaContrasena.length < 6) {
-      showToast("La contraseña debe tener mínimo 6 caracteres", "error");
-      return;
-    }
-
+      const { data } = await api.put("/api/docente/actualizar", borrador);
+      consulta.setDatos({ docente: data.docente });
+      actualizarUsuario({ nombre: data.docente.nombre, apellido: data.docente.apellido, correo: data.docente.correo });
+      localStorage.setItem("correo", data.docente.correo);
+      setBorrador(null); setMensaje({ texto: "Tus datos se actualizaron correctamente." });
+    } catch (error) { setMensaje({ error: true, texto: error.response?.data?.error || "No pudimos guardar tus datos." }); }
+    finally { setOcupado(false); }
+  }
+  async function guardarClave(e) {
+    e.preventDefault(); if (ocupado) return;
+    const form = new FormData(e.currentTarget);
+    const nueva = form.get("nueva_contrasena");
+    if (nueva !== form.get("confirmacion")) { setMensaje({ error: true, texto: "Las contraseñas nuevas no coinciden." }); return; }
+    setOcupado(true); setMensaje(null);
     try {
-      await axios.put(
-        "/api/docente/password",
-        {
-          docente_id: docente.docente_id,
-          password_actual: passwordActual,
-          nueva_contrasena: nuevaContrasena,
-        },
-        getAuthHeaders()
-      );
-
-      showToast("Contraseña actualizada correctamente 🔐", "success");
-
-      // Reset campos
-      setPasswordActual("");
-      setNuevaContrasena("");
-      setConfirmarContrasena("");
-      setModoPassword(false);
-    } catch (err) {
-      console.error(err);
-      if (err.response?.status === 401) {
-        showToast("La contraseña actual es incorrecta", "error");
-      } else {
-        showToast(
-          err.response?.data?.error || "Ocurrió un error al cambiar la contraseña",
-          "error"
-        );
-      }
-    }
-  };
-
-  const cancelarPassword = () => {
-    setPasswordActual("");
-    setNuevaContrasena("");
-    setConfirmarContrasena("");
-    setModoPassword(false);
-    showToast("Cambio de contraseña cancelado.", "info");
-  };
-
-  const cerrarSesion = () => {
-    localStorage.clear();
-    showToast("Sesión cerrada", "info");
-    setTimeout(() => {
-      window.location.href = "/login";
-    }, 1000);
-  };
-
-  return (
-    <div className="perfil-docente-root">
-      {/* 🔔 TOAST GLOBAL PERFIL DOCENTE */}
-      {toast.visible && (
-        <div className={`toast toast-${toast.type}`}>{toast.message}</div>
-      )}
-
-      <div className="perfil-card">
-        <h2>👨🏫 Perfil del Docente</h2>
-
-        {/* 🟦 MODO VER DATOS */}
-        {!modoEditar && !modoPassword && (
-          <div className="perfil-info">
-            <p>
-              <strong>ID:</strong> {docente.docente_id}
-            </p>
-            <p>
-              <strong>Nombre:</strong> {docente.nombre}
-            </p>
-            <p>
-              <strong>Apellido:</strong> {docente.apellido}
-            </p>
-            <p>
-              <strong>Correo:</strong> {docente.correo}
-            </p>
-          </div>
-        )}
-
-        {/* 🟦 MODO EDITAR DATOS */}
-        {modoEditar && (
-          <div className="perfil-form">
-            <input
-              value={docente.nombre}
-              onChange={(e) =>
-                setDocente({ ...docente, nombre: e.target.value })
-              }
-              placeholder="Nombre"
-            />
-            <input
-              value={docente.apellido}
-              onChange={(e) =>
-                setDocente({ ...docente, apellido: e.target.value })
-              }
-              placeholder="Apellido"
-            />
-            <input
-              value={docente.correo}
-              onChange={(e) =>
-                setDocente({ ...docente, correo: e.target.value })
-              }
-              placeholder="Correo"
-              type="email"
-            />
-          </div>
-        )}
-
-        {/* 🟥 MODO CAMBIAR CONTRASEÑA */}
-        {modoPassword && (
-          <div className="password-box">
-            {/* Contraseña actual */}
-            <div className="input-password">
-              <input
-                type={verPassActual ? "text" : "password"}
-                placeholder="Contraseña actual"
-                value={passwordActual}
-                onChange={(e) => setPasswordActual(e.target.value)}
-              />
-              <span className="ojo" onClick={() => setVerPassActual(!verPassActual)}>
-                {verPassActual ? "🙈" : "👁"}
-              </span>
-            </div>
-
-            {/* Nueva contraseña */}
-            <div className="input-password">
-              <input
-                type={verPass ? "text" : "password"}
-                placeholder="Nueva contraseña"
-                value={nuevaContrasena}
-                onChange={(e) => setNuevaContrasena(e.target.value)}
-              />
-              <span className="ojo" onClick={() => setVerPass(!verPass)}>
-                {verPass ? "🙈" : "👁"}
-              </span>
-            </div>
-
-            {/* Confirmar contraseña */}
-            <div className="input-password">
-              <input
-                type={verPass2 ? "text" : "password"}
-                placeholder="Confirmar contraseña"
-                value={confirmarContrasena}
-                onChange={(e) => setConfirmarContrasena(e.target.value)}
-              />
-              <span className="ojo" onClick={() => setVerPass2(!verPass2)}>
-                {verPass2 ? "🙈" : "👁"}
-              </span>
-            </div>
-          </div>
-        )}
-
-        {/* BOTONES PRINCIPALES */}
-        {!modoEditar && !modoPassword && (
-          <>
-            <button
-              onClick={() => setModoEditar(true)}
-              className="btn-editar"
-            >
-              ✏ Editar datos
-            </button>
-
-            <button
-              onClick={() => setModoPassword(true)}
-              className="btn-password"
-            >
-              🔐 Cambiar contraseña
-            </button>
-
-            <button
-              onClick={cerrarSesion}
-              className="btn-logout"
-              style={{ background: "#dc3545", marginTop: "10px" }}
-            >
-              🚪 Cerrar sesión
-            </button>
-          </>
-        )}
-
-        {/* BOTONES DE EDICIÓN */}
-        {modoEditar && (
-          <>
-            <button onClick={guardarDatos} className="btn-guardar">
-              💾 Guardar cambios
-            </button>
-            <button onClick={cancelarEdicion} className="btn-cancelar">
-              ❌ Cancelar
-            </button>
-          </>
-        )}
-
-        {/* BOTONES DE CONTRASEÑA */}
-        {modoPassword && (
-          <>
-            <button onClick={guardarPassword} className="btn-guardar-pass">
-              💾 Guardar nueva contraseña
-            </button>
-            <button onClick={cancelarPassword} className="btn-cancelar">
-              ❌ Cancelar
-            </button>
-          </>
-        )}
-      </div>
-    </div>
-  );
+      await api.put("/api/docente/password", { password_actual: form.get("password_actual"), nueva_contrasena: nueva });
+      setCambiarClave(false); setMensaje({ texto: "Tu contraseña se actualizó correctamente." });
+    } catch (error) { setMensaje({ error: true, texto: error.response?.data?.error || "No pudimos actualizar tu contraseña." }); }
+    finally { setOcupado(false); }
+  }
+  return <div className="docente-page"><CabeceraDocente titulo="Tu perfil docente" descripcion="Mantén tu información actualizada y cuida el acceso a tu cuenta." icono={UserRound} /><EstadoConsultaDocente {...consulta} />
+    {mensaje && <p className={`docente-aviso${mensaje.error ? " docente-aviso--error" : ""}`} role={mensaje.error ? "alert" : "status"}>{mensaje.texto}</p>}
+    {!consulta.cargando && !consulta.error && docente && <>
+      <header className="experiencia-portada docente-perfil-portada"><img className="experiencia-portada__imagen" src={PORTADAS_MODULOS[8].src} alt="" width="900" height="600" /><span className="docente-iniciales" role="img" aria-label={`Iniciales de ${docente.nombre}`}>{[docente.nombre, docente.apellido].filter(Boolean).map(n => n[0]).join("").toUpperCase()}</span><div><p className="experiencia-etiqueta">Comunidad ÁGORA</p><h1>{docente.nombre} {docente.apellido}</h1><p>{docente.correo}</p></div></header>
+      <div className="docente-doble"><section className="experiencia-tarjeta"><div className="docente-seccion-titulo"><h2><UserRound size={20} aria-hidden="true" /> Datos personales</h2></div>{borrador ? <form className="docente-formulario" onSubmit={guardarDatos}><label>Nombre<input value={borrador.nombre} onChange={e => setBorrador({ ...borrador, nombre: e.target.value })} autoComplete="given-name" required /></label><label>Apellidos<input value={borrador.apellido} onChange={e => setBorrador({ ...borrador, apellido: e.target.value })} autoComplete="family-name" required /></label><label>Correo electrónico<input type="email" value={borrador.correo} onChange={e => setBorrador({ ...borrador, correo: e.target.value })} autoComplete="email" required /></label><div className="docente-acciones"><button type="button" className="docente-boton docente-boton--secundario" disabled={ocupado} onClick={() => setBorrador(null)}>Cancelar</button><button className="docente-boton" disabled={ocupado}>{ocupado ? "Guardando…" : "Guardar datos"}</button></div></form> : <><dl className="docente-datos"><div><dt>Nombre</dt><dd>{docente.nombre}</dd></div><div><dt>Apellidos</dt><dd>{docente.apellido}</dd></div><div><dt>Correo electrónico</dt><dd>{docente.correo}</dd></div></dl><button type="button" className="docente-boton docente-boton--secundario" disabled={ocupado} onClick={() => { setMensaje(null); setBorrador({ nombre: docente.nombre, apellido: docente.apellido, correo: docente.correo }); }}><Pencil size={16} aria-hidden="true" /> Editar datos</button></>}</section>
+      <section className="experiencia-tarjeta"><div className="docente-seccion-titulo"><h2><KeyRound size={20} aria-hidden="true" /> Seguridad de la cuenta</h2></div><p>Para cambiar tu contraseña, confirma primero la que utilizas actualmente.</p>{cambiarClave ? <form className="docente-formulario" onSubmit={guardarClave}><label>Contraseña actual<input type="password" name="password_actual" autoComplete="current-password" required /></label><label>Nueva contraseña<input type="password" name="nueva_contrasena" autoComplete="new-password" minLength={6} required /></label><label>Confirma la nueva contraseña<input type="password" name="confirmacion" autoComplete="new-password" minLength={6} required /></label><div className="docente-acciones"><button type="button" className="docente-boton docente-boton--secundario" disabled={ocupado} onClick={() => setCambiarClave(false)}>Cancelar</button><button className="docente-boton" disabled={ocupado}>{ocupado ? "Guardando…" : "Actualizar contraseña"}</button></div></form> : <button type="button" className="docente-boton docente-boton--secundario" disabled={ocupado} onClick={() => { setMensaje(null); setCambiarClave(true); }}><KeyRound size={16} aria-hidden="true" /> Cambiar contraseña</button>}</section></div>
+      <p className="experiencia-credito"><Camera size={14} aria-hidden="true" /> Fotografía de <a href={PORTADAS_MODULOS[8].fuente} target="_blank" rel="noreferrer">Pexels</a>.</p>
+    </>}
+  </div>;
 }

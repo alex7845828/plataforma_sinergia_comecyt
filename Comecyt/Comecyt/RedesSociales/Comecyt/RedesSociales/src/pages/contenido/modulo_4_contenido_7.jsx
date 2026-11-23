@@ -1,7 +1,7 @@
 // src/pages/contenido/modulo_1_contenido_28.jsx
 import { useState, useEffect } from "react";
 import { useNavigate } from "react-router-dom";
-import axios from "axios";
+import axios from "../../context/api";
 import "../../Css/modulo_4_contenido_7.css";
 
 const API_URL = import.meta.env.VITE_API_URL || "";

@@ -1,8 +1,10 @@
+import { registrarIntento, limiteIntentos } from "../services/intentosEvaluacion.js";
+import { cargarAvance } from "./progresoController.js";
 import { pool } from "../config/database.js";
 import { verifyAlumno } from "../middleware/auth.js";
 import { idEnConflicto } from "../services/catalogo.js";
 import {
-  MINIMO_APROBACION, evaluacionGuiada, buscarEvaluacionGuiada, calificar, mejorPuntaje, modulosVistaPrevia
+  evaluacionGuiada, buscarEvaluacionGuiada, mejorPuntaje, modulosVistaPrevia
 } from "../services/evaluacionesGuiadas.js";
 
 async function obtenerContexto(req, res, next) {
@@ -19,12 +21,9 @@ async function obtenerContexto(req, res, next) {
 
   const vistaPrevia = modulosVistaPrevia(req).includes(evaluacion.moduloId);
   if (!vistaPrevia) {
-    const [[{ total }]] = await pool.query(
-      "SELECT COUNT(*) AS total FROM contenidos_completados WHERE correo = ? AND modulo_id = ? AND contenido_id BETWEEN 1 AND ?",
-      [req.user.correo, evaluacion.moduloId, evaluacion.numero - 1]
-    );
-    if (Number(total) !== evaluacion.numero - 1) {
-      return res.status(403).json({ error: "Completa las lecciones antes de presentar la evaluación." });
+    const completadas = await cargarAvance(pool, req.user.correo, evaluacion.moduloId, evaluacion.numero);
+    if (Array.from({ length: evaluacion.numero - 1 }, (_, i) => i + 1).some(n => !completadas.has(n))) {
+      return res.status(403).json({ error: "Completa todas las lecciones antes de presentar la evaluación." });
     }
   }
 
@@ -37,21 +36,26 @@ async function obtenerContexto(req, res, next) {
 async function obtenerPreguntas(req, res) {
   const { alumnoId, evaluacionId, evaluacion, vistaPrevia } = req.evaluacionGuiada;
   const puntaje = vistaPrevia ? null : await mejorPuntaje(pool, alumnoId, evaluacionId);
-  return res.json({ preguntas: evaluacion.publicas, minimo: MINIMO_APROBACION, puntaje, aprobado: puntaje >= MINIMO_APROBACION });
+  const [[fila]] = await pool.query('SELECT COUNT(*) AS intentos FROM RESULTADO WHERE alumno_id = ? AND evaluacion_id = ?', [alumnoId, evaluacionId]);
+  return res.json({ preguntas: evaluacion.publicas, minimo: evaluacion.minimo, puntaje_maximo: evaluacion.puntajeMaximo,
+    max_intentos: vistaPrevia ? null : await limiteIntentos(pool, alumnoId, evaluacionId, evaluacion), intentos: vistaPrevia ? 0 : fila.intentos, puntaje,
+    aprobado: puntaje !== null && puntaje * 100 >= evaluacion.minimo * evaluacion.puntajeMaximo });
 }
 
 async function guardarIntento(req, res) {
-  const { alumnoId, evaluacionId, evaluacion, vistaPrevia } = req.evaluacionGuiada;
-  const puntaje = calificar(evaluacion, req.body?.respuestas);
-  if (puntaje === null) return res.status(400).json({ error: "Selecciona una opción válida en cada pregunta." });
-
-  if (!vistaPrevia) {
-    await pool.query(
-      "INSERT INTO RESULTADO (evaluacion_id, alumno_id, puntaje) VALUES (?, ?, ?)",
-      [evaluacionId, alumnoId, puntaje]
-    );
-  }
-  return res.json({ puntaje, aprobado: puntaje >= MINIMO_APROBACION });
+  const db = await pool.getConnection();
+  try {
+    await db.beginTransaction();
+    const resultado = await registrarIntento(db, { alumnoId: req.evaluacionGuiada.alumnoId, correo: req.user.correo,
+      moduloId: req.evaluacionGuiada.evaluacion.moduloId, respuestas: req.body?.respuestas,
+      solicitudId: req.body?.solicitud_id, vistaPrevia: req.evaluacionGuiada.vistaPrevia });
+    if (resultado.status === 200) await db.commit(); else await db.rollback();
+    return res.status(resultado.status).json(resultado);
+  } catch (error) {
+    await db.rollback();
+    if (error.code === 'ER_NO_SUCH_TABLE') return res.status(503).json({ error: 'El seguimiento requiere preparación del servidor.' });
+    throw error;
+  } finally { db.release(); }
 }
 
 export const consultarEvaluacionGuiada = [verifyAlumno, obtenerContexto, obtenerPreguntas];

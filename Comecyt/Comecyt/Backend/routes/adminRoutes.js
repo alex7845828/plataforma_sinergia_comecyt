@@ -2,7 +2,6 @@ import express from "express";
 import {
   obtenerDatosAdmin,
   actualizarDatosAdmin,
-  cambiarPasswordAdmin,
   obtenerDashboardAdmin,
   listarAlumnosAdmin,
   actualizarAlumnoAdmin,
@@ -14,11 +13,16 @@ import {
   crearDocenteAdmin,
   listarModulosAdmin,
   actualizarModuloAdmin,
-  crearAdminRegistro,
 } from "../controllers/adminController.js";
 import { pool as db } from "../config/database.js";
+import { verifyToken, verifyAdmin } from "../middleware/auth.js";
+import { detalleAlumnoAdmin } from "../controllers/informeAdminController.js";
+import { ADMIN_USUARIO } from "../config/administrador.js";
 
 const router = express.Router();
+
+router.post('/registrar', (req, res) => res.status(403).json({ message: 'El registro de administradores está deshabilitado.' }));
+router.use(verifyToken, verifyAdmin);
 
 // ==========================
 // MIDDLEWARE DE LOG
@@ -35,7 +39,7 @@ router.use((req, res, next) => {
 // ✅ ARREGLADO: POST /api/admin/datos - Usa 'usuario' en vez de 'correo'
 router.post("/datos", async (req, res) => {
   try {
-    const { correo } = req.body; // El frontend sigue mandando 'correo'
+    const correo = req.user.correo;
 
     if (!correo) {
       return res.status(400).json({ error: 'Correo requerido' });
@@ -66,7 +70,13 @@ router.post("/datos", async (req, res) => {
 // ✅ ARREGLADO: PUT /api/admin/actualizar - Usa 'usuario'
 router.put("/actualizar", async (req, res) => {
   try {
-    const { admin_id, nombre, apellido, correo, avatar } = req.body;
+    const { nombre, apellido } = req.body;
+    const admin_id = req.user.id;
+    const correo = ADMIN_USUARIO;
+
+    if (typeof nombre !== 'string' || !nombre.trim() || typeof apellido !== 'string') {
+      return res.status(400).json({ error: 'Nombre y apellido no válidos' });
+    }
 
     await db.query(`
       UPDATE ADMINISTRADOR
@@ -86,79 +96,18 @@ router.put("/actualizar", async (req, res) => {
   }
 });
 
-router.put("/password", cambiarPasswordAdmin);
+router.put("/password", (req, res) => res.status(403).json({ error: 'Las credenciales del administrador son fijas.' }));
 router.get("/dashboard", obtenerDashboardAdmin);
 
 // ✅ Dashboard resumen con contadores - TABLAS EN MAYÚSCULAS
-router.get('/dashboard-resumen', async (req, res) => {
-  try {
-    console.log('📊 [DASHBOARD] Obteniendo resumen...');
-
-    const [alumnos] = await db.query('SELECT COUNT(*) as total FROM ALUMNO');
-    const [docentes] = await db.query('SELECT COUNT(*) as total FROM DOCENTE');
-    const [modulos] = await db.query('SELECT COUNT(*) as total FROM MODULO');
-    const [admins] = await db.query('SELECT COUNT(*) as total FROM ADMINISTRADOR');
-
-    res.json({
-      alumnos: alumnos[0].total,
-      docentes: docentes[0].total,
-      modulos: modulos[0].total,
-      admins: admins[0].total,
-      total_usuarios: alumnos[0].total + docentes[0].total + admins[0].total
-    });
-  } catch (err) {
-    console.error('💥 [DASHBOARD] Error:', err);
-    res.status(500).json({
-      error: 'Error al obtener resumen del dashboard',
-      message: err.message
-    });
-  }
-});
-
+router.get('/dashboard-resumen', obtenerDashboardAdmin);
 // Resumen del catálogo y la actividad registrada en MySQL.
-router.get('/dashboard/modulos', async (req, res) => {
-  const [modulos] = await db.query(`
-    SELECT m.modulo_id, m.titulo AS nombre, m.total_contenidos AS contenidos,
-      (SELECT COUNT(*) FROM EVALUACION e WHERE e.modulo_id = m.modulo_id) AS evaluaciones,
-      (SELECT COUNT(*) FROM CERTIFICADO c WHERE c.modulo_id = m.modulo_id) AS certificados,
-      COALESCE(p.alumnos, 0) AS alumnos,
-      COALESCE(ROUND(100 * p.promedio / NULLIF(m.total_contenidos, 0)), 0) AS progreso_promedio
-    FROM MODULO m
-    LEFT JOIN (
-      SELECT modulo_id, COUNT(*) AS alumnos, AVG(completadas) AS promedio
-      FROM (
-        SELECT c.modulo_id, c.correo, COUNT(*) AS completadas
-        FROM contenidos_completados c
-        JOIN MODULO m ON m.modulo_id = c.modulo_id
-        WHERE c.contenido_id BETWEEN 1 AND m.total_contenidos
-        GROUP BY c.modulo_id, c.correo
-        UNION ALL
-        SELECT p.modulo_id, p.correo,
-          CASE
-            WHEN p.progreso_actual > m.total_contenidos
-              THEN ROUND(LEAST(p.progreso_actual, 100) * m.total_contenidos / 100)
-            ELSE p.progreso_actual
-          END AS completadas
-        FROM progreso_modulos p
-        JOIN MODULO m ON m.modulo_id = p.modulo_id
-        WHERE p.progreso_actual > 0 AND NOT EXISTS (
-          SELECT 1 FROM contenidos_completados c
-          WHERE c.modulo_id = p.modulo_id AND c.correo = p.correo
-            AND c.contenido_id BETWEEN 1 AND m.total_contenidos
-        )
-      ) por_alumno
-      WHERE completadas > 0
-      GROUP BY modulo_id
-    ) p ON p.modulo_id = m.modulo_id
-    ORDER BY (m.modulo_id = 5), m.modulo_id
-  `);
-  res.json(modulos.map(modulo => ({ ...modulo, progreso_promedio: Number(modulo.progreso_promedio) })));
-});
-
+router.get('/dashboard/modulos', listarModulosAdmin);
 // ==========================
 // ALUMNOS - CONTROLLERS
 // ==========================
 router.get("/alumnos", listarAlumnosAdmin);
+router.get("/alumno/:id/progreso", detalleAlumnoAdmin);
 router.post("/alumnos", crearAlumnoAdmin);
 router.put("/alumnos/:id", actualizarAlumnoAdmin);
 router.delete("/alumnos/:id", eliminarAlumnoAdmin);
@@ -180,7 +129,6 @@ router.put("/modulos/:id", actualizarModuloAdmin);
 // ==========================
 // REGISTRO ADMIN
 // ==========================
-router.post("/registrar", crearAdminRegistro);
 
 // ==========================
 // PANEL DUDAS WHATSAPP - COMECYT
@@ -308,69 +256,11 @@ router.get('/whatsapp/panel', async (req, res) => {
 // ==========================
 
 // GET /api/admin/stats - Contadores directos del dashboard
-router.get('/stats', async (req, res) => {
-  try {
-    const [alumnos] = await db.query('SELECT COUNT(*) as total FROM ALUMNO');
-    const [docentes] = await db.query('SELECT COUNT(*) as total FROM DOCENTE');
-    const [modulos] = await db.query('SELECT COUNT(*) as total FROM MODULO');
-    const [certificados] = await db.query('SELECT COUNT(*) as total FROM CERTIFICADO');
-    res.json({
-      alumnos: alumnos[0].total,
-      docentes: docentes[0].total,
-      modulos: modulos[0].total,
-      certificados: certificados[0].total
-    });
-  } catch (error) {
-    console.error('💥 Error stats:', error);
-    res.status(500).json({ error: 'Error al cargar stats' });
-  }
-});
-
+router.get('/stats', obtenerDashboardAdmin);
 // GET /api/admin/alumnos-direct - Lista de alumnos SIN controller
-router.get('/alumnos-direct', async (req, res) => {
-  try {
-    const [alumnos] = await db.query(`
-      SELECT
-        alumno_id,
-        nombre,
-        apellido,
-        correo,
-        CONCAT(nombre, ' ', apellido) as nombre_completo,
-        DATE_FORMAT(fecha_registro, '%d/%m/%Y') as fecha_registro,
-        0 as progreso_general,
-        'N/A' as modulo_actual
-      FROM ALUMNO
-      ORDER BY fecha_registro DESC
-    `);
-    res.json(alumnos);
-  } catch (error) {
-    console.error('💥 Error alumnos-direct:', error);
-    res.status(500).json({ error: 'Error al cargar alumnos' });
-  }
-});
-
+router.get('/alumnos-direct', listarAlumnosAdmin);
 // GET /api/admin/docentes-direct - Lista docentes con teléfono
-router.get('/docentes-direct', async (req, res) => {
-  try {
-    const [docentes] = await db.query(`
-      SELECT
-        docente_id,
-        nombre,
-        apellido,
-        correo,
-        IFNULL(telefono, 'Sin teléfono') as telefono,
-        CONCAT(nombre, ' ', apellido) as nombre_completo,
-        DATE_FORMAT(fecha_registro, '%d/%m/%Y') as fecha_registro
-      FROM DOCENTE
-      ORDER BY fecha_registro DESC
-    `);
-    res.json(docentes);
-  } catch (error) {
-    console.error('💥 Error docentes-direct:', error);
-    res.status(500).json({ error: 'Error al cargar docentes' });
-  }
-});
-
+router.get('/docentes-direct', listarDocentesAdmin);
 // GET /api/admin/usuarios-direct - Lista TODOS: alumnos + docentes
 router.get('/usuarios-direct', async (req, res) => {
   try {
@@ -380,8 +270,8 @@ router.get('/usuarios-direct', async (req, res) => {
         CONCAT(nombre, ' ', apellido) as nombre_completo,
         correo,
         'Alumno' as rol,
-        DATE_FORMAT(fecha_registro, '%d/%m/%Y') as fecha_registro,
-        'Sin teléfono' as telefono
+        NULL as fecha_registro,
+        telefono
       FROM ALUMNO
     `);
 
@@ -391,7 +281,7 @@ router.get('/usuarios-direct', async (req, res) => {
         CONCAT(nombre, ' ', apellido) as nombre_completo,
         correo,
         'Docente' as rol,
-        DATE_FORMAT(fecha_registro, '%d/%m/%Y') as fecha_registro,
+        NULL as fecha_registro,
         IFNULL(telefono, 'Sin teléfono') as telefono
       FROM DOCENTE
     `);
@@ -408,31 +298,5 @@ router.get('/usuarios-direct', async (req, res) => {
 });
 
 // GET /api/admin/alumnos-progreso - Ruta agregada para el frontend
-router.get('/alumnos-progreso', async (req, res) => {
-  try {
-    console.log('📊 [ADMIN] Solicitando progreso de alumnos...');
-    
-    // Aquí usamos una consulta similar a tu 'alumnos-direct' 
-    // Asegúrate de ajustarla si tienes una tabla real de progreso general
-    const [alumnos] = await db.query(`
-      SELECT 
-        alumno_id,
-        nombre,
-        apellido,
-        correo,
-        CONCAT(nombre, ' ', apellido) as nombre_completo,
-        DATE_FORMAT(fecha_registro, '%d/%m/%Y') as fecha_registro,
-        0 as progreso_general,  
-        'N/A' as modulo_actual
-      FROM ALUMNO
-      ORDER BY fecha_registro DESC
-    `);
-    
-    res.json(alumnos);
-  } catch (error) {
-    console.error('💥 Error en alumnos-progreso:', error);
-    res.status(500).json({ error: 'Error al cargar el progreso de los alumnos' });
-  }
-});
-
+router.get('/alumnos-progreso', listarAlumnosAdmin);
 export default router;

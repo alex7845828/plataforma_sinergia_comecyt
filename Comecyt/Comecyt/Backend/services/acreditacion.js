@@ -18,7 +18,7 @@ export async function modulosAprobados(db, alumnoId) {
       if (resultado.modulo_id !== modulo.id || resultado.maximo <= 0) return false;
       if (examen) {
         return resultado.titulo === examen.nombre && resultado.maximo === examen.puntajeMaximo &&
-          resultado.mejor >= MINIMO_APROBACION;
+          resultado.mejor * 100 >= examen.minimo * resultado.maximo;
       }
       return resultado.evaluacion_id === modulo.id &&
         resultado.mejor * 100 >= MINIMO_EVALUACION_CLASICA * resultado.maximo;

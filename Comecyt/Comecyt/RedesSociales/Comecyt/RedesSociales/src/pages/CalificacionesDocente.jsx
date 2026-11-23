@@ -1,183 +1,40 @@
-// src/pages/CalificacionesDocente.jsx
-import { useEffect, useState } from "react";
-import axios from "axios";
-import "../Css/CalificacionesDocente.css";
+import { useAuth } from "../context/auth";
+import { useEffect, useRef, useState } from "react";
+import { useSearchParams } from "react-router-dom";
+import { Award, BookOpenCheck } from "lucide-react";
+import useConsultaDocente from "../hooks/useConsultaDocente";
+import { ActualizacionDocente, BusquedaDocente, CabeceraDocente, EstadoConsultaDocente } from "../Components/docente/DocenteUI";
+import { buscarTexto, fechaDocente } from "../Components/docente/utilidades";
 
 export default function CalificacionesDocente() {
-  const [top5, setTop5] = useState([]);
-  const [lista, setLista] = useState([]);
-  const [loading, setLoading] = useState(true);
-  const [error, setError] = useState("");
-
-  // 🔔 Toast notificaciones
-  const [toast, setToast] = useState({
-    visible: false,
-    message: "",
-    type: "info", // "success" | "error" | "info"
-  });
-
-  const showToast = (message, type = "info") => {
-    setToast({ visible: true, message, type });
-    setTimeout(() => {
-      setToast((t) => ({ ...t, visible: false }));
-    }, 2500);
-  };
-
-  useEffect(() => {
-    const fetchData = async () => {
-      try {
-        const [rTop, rLista] = await Promise.all([
-          axios.get("/api/docente/calificaciones/top5"),
-          axios.get("/api/docente/calificaciones"),
-        ]);
-
-        setTop5(rTop.data || []);
-        setLista(rLista.data || []);
-        setError("");
-
-        if ((rTop.data || []).length === 0 && (rLista.data || []).length === 0) {
-          showToast(
-            "No hay calificaciones registradas todavía.",
-            "info"
-          );
-        } else {
-          showToast("Calificaciones cargadas correctamente ✅", "success");
-        }
-      } catch (err) {
-        console.error(err);
-        setError("No se pudieron cargar las calificaciones.");
-        showToast(
-          "No se pudieron cargar las calificaciones. Intenta más tarde.",
-          "error"
-        );
-      } finally {
-        setLoading(false);
-      }
-    };
-
-    fetchData();
-  }, []);
-
-  // 0–15 promedio por evaluación → lo llevamos a 0–60 (4 evaluaciones)
-  const getPromedio60 = (promedio15) => {
-    const p = Number(promedio15 || 0);
-    const total = p * 4; // 4 evaluaciones de 15 pts
-    return total;
-  };
-
-  // 🔹 Estilos para la pastilla de puntaje (0 = rojo, 15 = verde)
-  const getScoreStyles = (puntaje) => {
-    const p = Math.max(0, Math.min(15, Number(puntaje || 0))); // 0–15
-    const ratio = p / 15; // 0–1
-    const hue = 0 + 120 * ratio; // 0=rojo, 120=verde
-
-    return {
-      backgroundColor: `hsl(${hue}, 85%, 95%)`,
-      borderColor: `hsl(${hue}, 70%, 45%)`,
-      color: "#111827",
-    };
-  };
-
-  return (
-    <div className="docente-page">
-      {/* 🔔 TOAST GLOBAL DE CALIFICACIONES */}
-      {toast.visible && (
-        <div className={`toast toast-${toast.type}`}>{toast.message}</div>
-      )}
-
-      <header className="docente-header">
-        <h1>Calificaciones</h1>
-        <p className="docente-sub">
-          Revisa el top 5 de mejores promedios y el detalle de cada evaluación.
-        </p>
-      </header>
-
-      {loading ? (
-        <p>Cargando calificaciones...</p>
-      ) : error ? (
-        <p className="error-msg">{error}</p>
-      ) : (
-        <>
-          {/* Top 5 */}
-          <section className="doc-card top5-card">
-            <h2 className="section-title">Top 5 alumnos con mejor promedio</h2>
-            {top5.length === 0 ? (
-              <p className="empty-msg">Aún no hay resultados en el sistema.</p>
-            ) : (
-              <ol className="top5-list">
-                {top5.map((al, idx) => {
-                  const total60 = getPromedio60(al.promedio); // 0–60
-                  const equiv = (total60 / 60) * 100; // 0–100, sin símbolo %
-
-                  return (
-                    <li key={al.alumno_id}>
-                      <span className="top5-rank">#{idx + 1}</span>
-                      <span className="top5-name">
-                        {al.nombre} {al.apellido}
-                      </span>
-                      <span className="top5-score">
-                        {total60.toFixed(1)} / 60 pts ({equiv.toFixed(1)})
-                      </span>
-                    </li>
-                  );
-                })}
-              </ol>
-            )}
-          </section>
-
-          {/* Tabla de calificaciones */}
-          <section className="doc-card tabla-calif-card">
-            <h2 className="section-title">Detalle de calificaciones</h2>
-            <div className="tabla-calif-wrapper">
-              <div className="tabla-calif-scroll">
-                <table className="tabla-calif">
-                  <thead>
-                    <tr>
-                      <th>Alumno</th>
-                      <th>Evidencia / Evaluación</th>
-                      <th>Puntaje</th>
-                      <th>Fecha</th>
-                    </tr>
-                  </thead>
-                  <tbody>
-                    {lista.map((row) => {
-                      const scoreStyle = getScoreStyles(row.puntaje);
-                      return (
-                        <tr key={row.resultado_id}>
-                          <td>
-                            {row.nombre} {row.apellido}
-                          </td>
-                          <td>
-                            {row.titulo || `Evaluación #${row.evaluacion_id}`}
-                          </td>
-                          {/* 🔹 Pastilla con fondito de color */}
-                          <td className="cell-score">
-                            <span className="score-pill" style={scoreStyle}>
-                              {row.puntaje}
-                            </span>
-                          </td>
-                          <td>
-                            {row.fecha
-                              ? new Date(row.fecha).toLocaleDateString()
-                              : "—"}
-                          </td>
-                        </tr>
-                      );
-                    })}
-                    {lista.length === 0 && (
-                      <tr>
-                        <td colSpan={4} className="empty-msg">
-                          No hay registros de calificaciones todavía.
-                        </td>
-                      </tr>
-                    )}
-                  </tbody>
-                </table>
-              </div>
-            </div>
-          </section>
-        </>
-      )}
-    </div>
-  );
+  const { api } = useAuth();
+  const [revision, setRevision] = useState(null);
+  const [ocupado, setOcupado] = useState(false);
+  const [mensaje, setMensaje] = useState(null);
+  const dialogo = useRef(null);
+  useEffect(() => { if (revision) dialogo.current?.showModal(); }, [revision]);
+  async function autorizar(e) {
+    e.preventDefault(); if (ocupado) return;
+    const motivo = new FormData(e.currentTarget).get('motivo');
+    setOcupado(true); setMensaje(null);
+    try {
+      await api.post(`/api/docente/alumno/${revision.alumno_id}/evaluacion/${revision.modulo_id}/ampliar`, { motivo });
+      setRevision(null); consulta.recargar(); setMensaje({ texto: 'Intento adicional autorizado. Se conservan todos los resultados anteriores.' });
+    } catch (error) { setMensaje({ error: true, texto: error.response?.data?.error || 'No se pudo autorizar el intento.' }); }
+    finally { setOcupado(false); }
+  }
+  const consulta = useConsultaDocente("/api/docente/panel");
+  const [busqueda, setBusqueda] = useState("");
+  const [params, setParams] = useSearchParams();
+  const curso = params.get("modulo") || "";
+  const panel = consulta.datos;
+  const visibles = panel?.calificaciones.filter(r => (!curso || String(r.modulo_id) === curso) && buscarTexto(`${r.nombre} ${r.apellido} ${r.evaluacion} ${r.titulo_modulo}`).includes(buscarTexto(busqueda.trim()))) ?? [];
+  return <div className="docente-page"><CabeceraDocente titulo="Calificaciones con contexto" descripcion="Consulta los intentos de evaluación y sus puntajes en una escala comparable." icono={BookOpenCheck} /><EstadoConsultaDocente {...consulta} />{mensaje && !revision && <p className="docente-aviso" role="status">{mensaje.texto}</p>}
+    {!consulta.cargando && !consulta.error && panel && <>
+      <ActualizacionDocente fecha={consulta.actualizado} recargar={consulta.recargar} />
+      <section className="experiencia-tarjeta"><div className="docente-seccion-titulo"><h2><Award size={21} aria-hidden="true" /> Clasificación general</h2><span>Mejores 5 promedios</span></div><p>{panel.resumen.criterio_promedio}</p>{panel.top5.length ? <ol className="docente-ranking">{panel.top5.map((a, i) => <li key={a.alumno_id}><span>{i + 1}</span><div><strong>{a.nombre} {a.apellido}</strong><small>{a.evaluaciones} evaluaciones con resultado</small></div><b>{a.promedio.toFixed(1)} / 100</b></li>)}</ol> : <p className="docente-vacio">Aún no hay resultados válidos para calcular promedios.</p>}</section>
+      <section className="experiencia-tarjeta"><div className="docente-seccion-titulo"><h2>Detalle de intentos</h2><span role="status">{visibles.length} resultados</span></div><div className="docente-filtros"><BusquedaDocente valor={busqueda} cambiar={setBusqueda} etiqueta="Buscar alumno o evaluación" /><label>Curso<select value={curso} onChange={e => setParams(e.target.value ? { modulo: e.target.value } : {})}><option value="">Todos los cursos</option>{panel.modulos.map(m => <option key={m.modulo_id} value={m.modulo_id}>{m.titulo}</option>)}</select></label></div><div className="docente-tabla-scroll"><table className="docente-tabla"><thead><tr><th>Alumno</th><th>Curso y evaluación</th><th>Puntaje obtenido</th><th>Escala / 100</th><th>Fecha</th><th>Revisión</th></tr></thead><tbody>{visibles.map(r => <tr key={r.resultado_id}><td>{r.nombre} {r.apellido}</td><td><strong>{r.titulo_modulo}</strong><small>{r.evaluacion}</small></td><td>{r.puntaje} / {r.puntaje_maximo}</td><td><span className={`docente-insignia${!r.dato_valido ? " docente-insignia--aviso" : ""}`}>{r.porcentaje === null ? "Revisar resultado" : r.porcentaje.toFixed(1)}</span></td><td>{fechaDocente(r.fecha)}</td><td>{r.puede_autorizar_intento ? <button className="docente-boton docente-boton--secundario" onClick={() => { setMensaje(null); setRevision(r); }}>Autorizar otro intento</button> : "—"}</td></tr>)}{!visibles.length && <tr><td colSpan={6} className="docente-vacio">{panel.calificaciones.length ? "No hay resultados para estos filtros." : "Todavía no hay evaluaciones registradas."}</td></tr>}</tbody></table></div></section>
+    </>}
+    {revision && <dialog className="docente-dialogo" ref={dialogo} aria-labelledby="autorizar-intento-titulo" onCancel={e => { if (ocupado) e.preventDefault(); else setRevision(null); }}><h2 id="autorizar-intento-titulo">Autorizar un intento adicional</h2><p>{revision.nombre} {revision.apellido} · {revision.titulo_modulo}</p>{mensaje?.error && <p role="alert">{mensaje.texto}</p>}<form className="docente-formulario" onSubmit={autorizar}><label>Motivo de la revisión<textarea name="motivo" required minLength={10} maxLength={500} rows={4} /></label><p>Se registrarán el motivo y tu cuenta como responsable. Las calificaciones anteriores se conservan.</p><div className="docente-acciones"><button type="button" className="docente-boton docente-boton--secundario" disabled={ocupado} onClick={() => setRevision(null)}>Cancelar</button><button className="docente-boton" disabled={ocupado}>{ocupado ? "Autorizando…" : "Autorizar intento"}</button></div></form></dialog>}
+  </div>;
 }

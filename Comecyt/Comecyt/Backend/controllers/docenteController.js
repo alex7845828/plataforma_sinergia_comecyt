@@ -1,18 +1,23 @@
+import { consultarArchivoCertificado } from "../services/archivoCertificado.js";
+import { cambiarClaveDocente } from "../services/claveDocente.js";
+import { consultarPanelDocente } from "../services/panelDocente.js";
+import { ampliarIntento } from "../services/intentosEvaluacion.js";
+export { actualizarAlumnoAdmin as actualizarAlumnoDocente } from "./adminController.js";
+export { alumnosAdmin as listarAlumnosDocente } from "./informeAdminController.js";
 import { pool } from "../config/database.js";
-import bcrypt from "bcryptjs";                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                           
 
 // 🔹 Obtener datos del docente
 export const obtenerDatosDocente = async (req, res) => {
   try {
-    const { correo } = req.body;
+    const docenteId = req.user.id;
 
-    if (!correo) {
-      return res.status(400).json({ error: "Correo requerido" });
+    if (!docenteId) {
+      return res.status(400).json({ error: "Sesión sin identificador de docente" });
     }
 
     const [rows] = await pool.query(
-      "SELECT docente_id, nombre, apellido, correo FROM DOCENTE WHERE correo = ?",
-      [correo]
+      "SELECT docente_id, nombre, apellido, correo FROM DOCENTE WHERE docente_id = ?",
+      [docenteId]
     );
 
     if (rows.length === 0)
@@ -27,233 +32,48 @@ export const obtenerDatosDocente = async (req, res) => {
 
 // 🔹 Actualizar nombre / apellido / correo
 export const actualizarDatosDocente = async (req, res) => {
+  const { nombre, apellido, correo } = req.body;
+  if (typeof nombre !== 'string' || !nombre.trim() || typeof apellido !== 'string' || !apellido.trim() || typeof correo !== 'string' || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(correo.trim())) return res.status(400).json({ error: 'Completa tu nombre, apellido y un correo válido.' });
   try {
-    const { docente_id, nombre, apellido, correo } = req.body;
-
-    if (!docente_id || !nombre || !apellido || !correo) {
-      return res.status(400).json({ error: "Todos los campos son obligatorios" });
-    }
-
-    await pool.query(
-      "UPDATE DOCENTE SET nombre = ?, apellido = ?, correo = ? WHERE docente_id = ?",
-      [nombre, apellido, correo, docente_id]
-    );
-
-    res.json({ mensaje: "Datos actualizados correctamente" });
-  } catch (err) {
-    console.error("Error en actualizarDatosDocente:", err);
-    res.status(500).json({ error: "Error interno del servidor" });
-  }
+    const [resultado] = await pool.query('UPDATE DOCENTE SET nombre = ?, apellido = ?, correo = ? WHERE docente_id = ?', [nombre.trim(), apellido.trim(), correo.trim().toLowerCase(), req.user.id]);
+    if (!resultado.affectedRows) return res.status(404).json({ error: 'Docente no encontrado' });
+    const [[docente]] = await pool.query('SELECT docente_id, nombre, apellido, correo FROM DOCENTE WHERE docente_id = ?', [req.user.id]);
+    res.json({ mensaje: 'Datos actualizados correctamente', docente });
+  } catch (error) { res.status(error.code === 'ER_DUP_ENTRY' ? 409 : 500).json({ error: error.code === 'ER_DUP_ENTRY' ? 'Este correo ya está en uso.' : 'No se pudieron guardar los datos.' }); }
 };
 
 // 🔹 Cambiar contraseña del docente
 export const cambiarPasswordDocente = async (req, res) => {
-  try {
-    const { docente_id, nueva_contrasena } = req.body;
-
-    if (!docente_id || !nueva_contrasena) {
-      return res.status(400).json({ error: "Datos incompletos" });
-    }
-
-    const hashed = await bcrypt.hash(nueva_contrasena, 10);
-
-    await pool.query(
-      "UPDATE DOCENTE SET contraseña = ? WHERE docente_id = ?",
-      [hashed, docente_id]
-    );
-
-    res.json({ mensaje: "Contraseña actualizada correctamente" });
-  } catch (err) {
-    console.error("Error en cambiarPasswordDocente:", err);
-    res.status(500).json({ error: "Error interno del servidor" });
-  }
+  const resultado = await cambiarClaveDocente(pool, req.user.id, req.body.password_actual, req.body.nueva_contrasena);
+  res.status(resultado.status).json(resultado);
 };
-
 
 
 // -------- DASHBOARD DOCENTE --------
 // GET /api/docente/dashboard-resumen
 export const obtenerDashboardResumen = async (req, res) => {
-  try {
-    // Total alumnos
-    const [alumnosRows] = await pool.query(
-      "SELECT COUNT(*) AS totalAlumnos FROM ALUMNO"
-    );
-    const totalAlumnos = alumnosRows[0]?.totalAlumnos || 0;
-
-    // Total certificados
-    const [certRows] = await pool.query(
-      "SELECT COUNT(*) AS totalCertificados FROM CERTIFICADO"
-    );
-    const totalCertificados = certRows[0]?.totalCertificados || 0;
-
-    // 🔹 Subconsulta: mejor puntaje por alumno/evaluación
-    // (si el alumno hizo 2 o 3 intentos, tomamos el más alto)
-    const [mejoresRows] = await pool.query(`
-      SELECT 
-        r.alumno_id,
-        r.evaluacion_id,
-        MAX(r.puntaje) AS mejor_puntaje
-      FROM RESULTADO r
-      GROUP BY r.alumno_id, r.evaluacion_id
-    `);
-
-    // Si no hay resultados aún, todo lo demás va vacío
-    if (!mejoresRows.length) {
-      return res.json({
-        totalAlumnos,
-        totalCertificados,
-        promedioGeneral: null,
-        top3Alumnos: [],
-        progresoAlumnos: [],
-      });
-    }
-
-    // 🔹 Promedio general (0–100) a partir de los mejores puntajes
-    const [promRows] = await pool.query(`
-      SELECT 
-        AVG( (bp.mejor_puntaje / e.puntaje) * 100 ) AS promedioGeneral
-      FROM (
-        SELECT 
-          alumno_id,
-          evaluacion_id,
-          MAX(puntaje) AS mejor_puntaje
-        FROM RESULTADO
-        GROUP BY alumno_id, evaluacion_id
-      ) bp
-      JOIN EVALUACION e ON e.evaluacion_id = bp.evaluacion_id
-    `);
-    const promedioGeneral = Number(promRows[0]?.promedioGeneral ?? 0);
-
-    // 🔹 Top 3 alumnos por promedio (0–100)
-    const [topRows] = await pool.query(`
-      SELECT 
-        a.alumno_id,
-        a.nombre,
-        a.apellido,
-        AVG( (bp.mejor_puntaje / e.puntaje) * 100 ) AS promedio
-      FROM (
-        SELECT 
-          alumno_id,
-          evaluacion_id,
-          MAX(puntaje) AS mejor_puntaje
-        FROM RESULTADO
-        GROUP BY alumno_id, evaluacion_id
-      ) bp
-      JOIN EVALUACION e ON e.evaluacion_id = bp.evaluacion_id
-      JOIN ALUMNO a ON a.alumno_id = bp.alumno_id
-      GROUP BY a.alumno_id, a.nombre, a.apellido
-      ORDER BY promedio DESC
-      LIMIT 3
-    `);
-
-    // 🔹 Progreso por alumno (Módulo 1) — progreso_m1 va de 0 a 29
-    const [progRows] = await pool.query(`
-      SELECT 
-        alumno_id,
-        nombre,
-        apellido,
-        progreso_m1 AS progreso
-      FROM ALUMNO
-    `);
-
-    res.json({
-      totalAlumnos,
-      totalCertificados,
-      promedioGeneral,
-      top3Alumnos: topRows,
-      progresoAlumnos: progRows,
-    });
-  } catch (error) {
-    console.error("Error en obtenerDashboardResumen:", error);
-    res
-      .status(500)
-      .json({ message: "Error al obtener el resumen del docente" });
-  }
+  const panel = await consultarPanelDocente(pool);
+  res.set('Cache-Control', 'no-store').json(panel.resumen);
 };
 
 // -------- USUARIOS (ALUMNOS) --------
 // GET /api/docente/usuarios
-export const listarAlumnosDocente = async (req, res) => {
-  try {
-    const [rows] = await pool.query(
-      `SELECT alumno_id, nombre, apellido, correo, progreso_m1
-       FROM ALUMNO`
-    );
-    res.json(rows);
-  } catch (error) {
-    console.error("Error en listarAlumnosDocente:", error);
-    res.status(500).json({ message: "Error al obtener alumnos" });
-  }
-};
+
 
 // PUT /api/docente/usuarios/:id
-export const actualizarAlumnoDocente = async (req, res) => {
-  const { id } = req.params;
-  const { nombre, apellido, correo } = req.body;
 
-  try {
-    await pool.query(
-      `UPDATE ALUMNO
-       SET nombre = ?, apellido = ?, correo = ?
-       WHERE alumno_id = ?`,
-      [nombre, apellido, correo, id]
-    );
-
-    res.json({ message: "Alumno actualizado correctamente" });
-  } catch (error) {
-    console.error("Error en actualizarAlumnoDocente:", error);
-    res.status(500).json({ message: "Error al actualizar alumno" });
-  }
-};
 
 // -------- CALIFICACIONES --------
 // GET /api/docente/calificaciones/top5
 export const obtenerTop5Calificaciones = async (req, res) => {
-  try {
-    const [rows] = await pool.query(
-      `SELECT 
-         a.alumno_id,
-         a.nombre,
-         a.apellido,
-         AVG(r.puntaje) AS promedio,
-         SUM(r.puntaje) AS total_puntos
-       FROM ALUMNO a
-       JOIN RESULTADO r ON r.alumno_id = a.alumno_id
-       GROUP BY a.alumno_id, a.nombre, a.apellido
-       ORDER BY promedio DESC
-       LIMIT 5`
-    );
-    res.json(rows);
-  } catch (error) {
-    console.error("Error en obtenerTop5Calificaciones:", error);
-    res.status(500).json({ message: "Error al obtener top 5" });
-  }
+  const panel = await consultarPanelDocente(pool);
+  res.set('Cache-Control', 'no-store').json(panel.top5);
 };
 
 // GET /api/docente/calificaciones
 export const listarCalificaciones = async (req, res) => {
-  try {
-    const [rows] = await pool.query(
-      `SELECT 
-         r.resultado_id,
-         a.alumno_id,
-         a.nombre,
-         a.apellido,
-         e.evaluacion_id,
-         e.titulo AS evaluacion,
-         r.puntaje,
-         r.fecha
-       FROM RESULTADO r
-       JOIN ALUMNO a ON a.alumno_id = r.alumno_id
-       JOIN EVALUACION e ON e.evaluacion_id = r.evaluacion_id
-       ORDER BY r.fecha DESC`
-    );
-    res.json(rows);
-  } catch (error) {
-    console.error("Error en listarCalificaciones:", error);
-    res.status(500).json({ message: "Error al obtener calificaciones" });
-  }
+  const panel = await consultarPanelDocente(pool);
+  res.set('Cache-Control', 'no-store').json(panel.calificaciones);
 };
 
 // -------- CERTIFICADOS --------
@@ -268,27 +88,18 @@ export const listarCertificados = async (_req, res) => {
          a.nombre,
          a.apellido,
          c.modulo_id,
+         m.titulo AS titulo_modulo,
          c.fecha_emision,
          c.ruta_certificado
        FROM CERTIFICADO c
        JOIN ALUMNO a ON a.alumno_id = c.alumno_id
+       JOIN MODULO m ON m.modulo_id = c.modulo_id
        ORDER BY c.fecha_emision DESC`
     );
 
-    const mapped = rows.map((r) => {
-      let ruta_archivo = null;
-
-      if (r.ruta_certificado) {
-        const partes = r.ruta_certificado.split(/[/\\]/); // separa / y \
-        const fileName = partes[partes.length - 1];
-        ruta_archivo = `/certificados/${encodeURIComponent(fileName)}`;
-      }
-
-      return {
-        ...r,
-        ruta_archivo, // 👈 esto es lo que usa el front
-      };
-    });
+    const mapped = await Promise.all(rows.map(async ({ ruta_certificado, ...certificado }) => ({
+      ...certificado, ...await consultarArchivoCertificado(ruta_certificado)
+    })));
 
     res.json(mapped);
   } catch (error) {
@@ -299,3 +110,19 @@ export const listarCertificados = async (_req, res) => {
     });
   }
 };
+
+export const obtenerPanelDocente = async (req, res) => {
+  res.set("Cache-Control", "no-store").json(await consultarPanelDocente(pool));
+};
+
+export async function autorizarIntento(req, res) {
+  const db = await pool.getConnection();
+  try {
+    await db.beginTransaction();
+    const resultado = await ampliarIntento(db, { alumnoId: Number(req.params.id), moduloId: Number(req.params.modulo),
+      responsable: req.user.correo, rol: req.user.rol || req.user.role, motivo: req.body.motivo });
+    if (resultado.status === 200) await db.commit(); else await db.rollback();
+    return res.status(resultado.status).json(resultado);
+  } catch (error) { await db.rollback(); throw error; }
+  finally { db.release(); }
+}

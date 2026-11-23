@@ -1,9 +1,9 @@
 import { useState } from "react";
 import { Download } from "lucide-react";
-import { useAuth } from "../../context/AuthContext";
+import { useAuth } from "../../context/auth";
 import "../../Css/PanelAlumno.css";
 
-export default function DescargarConstancia({ moduloId }) {
+export default function DescargarConstancia({ moduloId, emitida = false }) {
   const { api } = useAuth();
   const [generando, setGenerando] = useState(false);
   const [error, setError] = useState("");
@@ -31,7 +31,7 @@ export default function DescargarConstancia({ moduloId }) {
   return (
     <div>
       <button type="button" className="panel-alumno__boton" onClick={descargar} disabled={generando}>
-        <Download size={17} aria-hidden="true" /> {generando ? "Generando…" : "Descargar constancia"}
+        <Download size={17} aria-hidden="true" /> {generando ? "Generando…" : emitida ? "Ver constancia emitida" : "Descargar constancia"}
       </button>
       {error && <p role="alert">{error}</p>}
     </div>

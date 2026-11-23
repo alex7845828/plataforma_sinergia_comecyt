@@ -1,7 +1,7 @@
 // src/components/contenidos/modulo_1_contenido_4.jsx
 import { useEffect, useState } from "react";
 import { useNavigate } from "react-router-dom";
-import axios from "axios";
+import axios from "../../context/api";
 import "../../Css/modulo_1_contenido_4.css";
 import formatoImg from "../../assets/formato.jpg";
 import redactarImg from "../../assets/redactar.jpg";
@@ -64,7 +64,7 @@ export default function ContenidoGmailPanelYRedaccion() {
 
         if (mod1) {
           setTotalContenidos(mod1.total_contenidos); // 👈 NUEVO
-          if (mod1.progreso_actual >= NUM_CONTENIDO) {
+          if ((mod1.contenidos_completados?.includes(NUM_CONTENIDO) || mod1.vista_previa === true)) {
             setSaltarseRestricciones(true);
             setTimerTerminado(true);
             setScrolledBottom(true);

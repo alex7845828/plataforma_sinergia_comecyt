@@ -1,48 +1,19 @@
 import { NavLink } from "react-router-dom";
+import { BookOpen, ChartNoAxesColumn, GraduationCap, Presentation, ShieldCheck, Users } from "lucide-react";
 import "../Css/AdminSidebar.css";
 
-function AdminSidebar() {
-  return (
-    <aside className="admin-sidebar">
-      <ul>
-        <li>
-          <NavLink
-            to="/admin/inicio"
-            className={({ isActive }) => (isActive ? "active" : "")}
-          >
-            📊 Dashboard
-          </NavLink>
-        </li>
+const enlaces = [
+  { ruta: "/admin/inicio", texto: "Vista general", Icono: ChartNoAxesColumn },
+  { ruta: "/admin/usuarios", texto: "Usuarios", Icono: Users },
+  { ruta: "/admin/docentes", texto: "Docentes", Icono: Presentation },
+  { ruta: "/admin/modulos", texto: "Módulos", Icono: BookOpen },
+];
 
-        <li>
-          <NavLink
-            to="/admin/usuarios"
-            className={({ isActive }) => (isActive ? "active" : "")}
-          >
-            👥 Usuarios
-          </NavLink>
-        </li>
-
-        <li>
-          <NavLink
-            to="/admin/docentes"
-            className={({ isActive }) => (isActive ? "active" : "")}
-          >
-            📝 Docentes
-          </NavLink>
-        </li>
-
-        <li>
-          <NavLink
-            to="/admin/modulos"
-            className={({ isActive }) => (isActive ? "active" : "")}
-          >
-            🎓 Modulos
-          </NavLink>
-        </li>
-      </ul>
-    </aside>
-  );
+export default function AdminSidebar() {
+  return <aside className="admin-sidebar">
+    <div className="admin-sidebar__marca"><span><GraduationCap size={28} aria-hidden="true" /></span><div><strong>ÁGORA</strong><small>Gestión educativa</small></div></div>
+    <p className="admin-sidebar__etiqueta">Administración</p>
+    <nav aria-label="Navegación de administrador"><ul>{enlaces.map(enlace => <li key={enlace.ruta}><NavLink to={enlace.ruta} className={({ isActive }) => isActive ? "active" : ""}><enlace.Icono size={19} aria-hidden="true" />{enlace.texto}</NavLink></li>)}</ul></nav>
+    <div className="admin-sidebar__nota"><ShieldCheck size={23} aria-hidden="true" /><div><strong>Tu espacio de gestión</strong><p>Conecta personas, contenidos y nuevas oportunidades.</p></div></div>
+  </aside>;
 }
-
-export default AdminSidebar;

@@ -1,6 +1,6 @@
 import { useEffect, useState } from "react";
 import { useNavigate } from "react-router-dom";
-import axios from "axios";
+import axios from "../../context/api";
 import { Clock, BookOpen, Mail, Layout, Video } from "lucide-react";
 
 import "../../Css/modulo_1_contenido_1.css";
@@ -45,12 +45,10 @@ function Contenido1() {
 
         if (moduloActual) {
           setTotalContenidos(moduloActual.total_contenidos);
-          if (moduloActual.progreso_actual >= NUM_CONTENIDO) setModoLibre(true);
+          if ((moduloActual.contenidos_completados?.includes(NUM_CONTENIDO) || moduloActual.vista_previa === true)) setModoLibre(true);
         }
       } catch (err) {
         console.error("Error al cargar progreso:", err);
-        const progresoLocal = parseInt(localStorage.getItem("progresoUsuario")) || 0;
-        if (progresoLocal >= NUM_CONTENIDO) setModoLibre(true);
       } finally {
         setProgresoCargado(true);
       }

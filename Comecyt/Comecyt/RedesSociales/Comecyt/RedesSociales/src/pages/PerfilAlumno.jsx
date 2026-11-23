@@ -1,12 +1,16 @@
+import useProgresoAlumno from "../hooks/useProgresoAlumno";
 import { useEffect, useState } from "react";
-import { useNavigate } from "react-router-dom";
-import { BookOpen, Camera, FileText, GraduationCap, LogOut, Pencil } from "lucide-react";
-import { useAuth } from "../context/AuthContext";
+import { Link } from "react-router-dom";
+import { ArrowRight, Award, BookOpen, Camera, ChartNoAxesColumn, FileText, GraduationCap, Pencil, UserRound } from "lucide-react";
+import { useAuth } from "../context/auth";
 import { PREFIJO_AVATAR } from "../context/limpiarSesion";
 import AvatarAlumno from "../Components/common/AvatarAlumno";
 import DescargarConstancia from "../Components/common/DescargarConstancia";
 import { MODULOS, TOTAL_CONTENIDOS } from "../curso/catalogo";
+import { PORTADAS_MODULOS } from "../curso/portadasModulos";
 import "../Css/PanelAlumno.css";
+import "../Css/ExperienciaAlumno.css";
+import "../Css/PerfilExperiencia.css";
 
 const AVATARES = { neutro: "Iniciales", hombre: "Hombre", mujer: "Mujer" };
 const formatosFoto = ["image/jpeg", "image/png", "image/webp"];
@@ -20,11 +24,11 @@ function leerAvatar(clave) {
 }
 
 export default function PerfilAlumno() {
-  const { api, user, logout, actualizarUsuario } = useAuth();
-  const navigate = useNavigate();
+  const { api, user, actualizarUsuario } = useAuth();
   const [datos, setDatos] = useState(null);
   const [certificados, setCertificados] = useState(null);
-  const [progreso, setProgreso] = useState(null);
+  const seguimiento = useProgresoAlumno();
+  const progreso = seguimiento.error ? false : seguimiento.datos?.modulos ?? null;
   const [error, setError] = useState(false);
   const [editando, setEditando] = useState(false);
   const [ocupado, setOcupado] = useState(false);
@@ -41,8 +45,7 @@ export default function PerfilAlumno() {
       .catch(() => { if (!controller.signal.aborted) setError(true); });
     api.post("/api/alumno/certificados", body, options).then(({ data }) => setCertificados(data.certificados || []))
       .catch(() => { if (!controller.signal.aborted) setCertificados(false); });
-    api.get("/api/alumno/progreso", options).then(({ data }) => setProgreso(data.modulos))
-      .catch(() => { if (!controller.signal.aborted) setProgreso(false); });
+
     return () => controller.abort();
   }, [api, user?.correo]);
 
@@ -94,7 +97,7 @@ export default function PerfilAlumno() {
     }
   }
 
-  if (!datos) return <div className="panel-alumno"><p role={error ? "alert" : "status"}>{error ? "No pudimos cargar tu perfil." : "Cargando tu perfil…"}</p></div>;
+  if (!datos) return <div className="panel-alumno experiencia-alumno perfil-experiencia"><p role={error ? "alert" : "status"}>{error ? "No pudimos cargar tu perfil. Recarga la página para volver a intentarlo." : "Cargando tu perfil…"}</p></div>;
   const nombre = [datos.nombre, datos.apellido].filter(Boolean).join(" ");
   const avances = new Map((progreso || []).map(item => [item.modulo_id, item.progreso_actual]));
   const completados = MODULOS.filter(item => (avances.get(item.id) ?? 0) >= item.fin).length;
@@ -102,19 +105,31 @@ export default function PerfilAlumno() {
   const emitidas = new Map((certificados || []).map(certificado => [certificado.modulo_id, certificado]));
   const disponibles = new Set((progreso || []).filter(modulo => modulo.constancia_disponible).map(modulo => modulo.modulo_id));
   const constancias = MODULOS.filter(modulo => disponibles.has(modulo.id) || emitidas.has(modulo.id));
+  const porcentaje = Math.round(vistos * 100 / TOTAL_CONTENIDOS);
+  const portada = PORTADAS_MODULOS[5];
 
   return (
-    <div className="panel-alumno">
-      <header className="panel-alumno__portada">
+    <div className="panel-alumno experiencia-alumno perfil-experiencia">
+      <header className="experiencia-portada perfil-portada">
+        <img className="experiencia-portada__imagen" src={portada.src} alt="" width="900" height="600" />
+        <p className="experiencia-etiqueta"><UserRound size={17} aria-hidden="true" /> Mi espacio personal</p>
         <div className="panel-alumno__identidad">
           {avatar.tipo === "foto" ? <img className="panel-alumno__avatar" src={avatar.src} alt={`Foto de ${nombre}`} /> : <AvatarAlumno tipo={avatar.tipo} nombre={nombre} />}
-          <div><p className="panel-alumno__marca">Mi perfil</p><h1>{nombre}</h1><p>Estudiante ÁGORA</p></div>
+          <div><h1>{nombre}</h1><p className="perfil-portada__rol"><GraduationCap size={17} aria-hidden="true" /> Estudiante ÁGORA</p></div>
         </div>
-        <button className="panel-alumno__boton panel-alumno__boton--claro" onClick={() => { logout(); navigate("/login", { replace: true }); }}><LogOut size={18} aria-hidden="true" /> Cerrar sesión</button>
+        <div className="perfil-portada__pie"><p>Cada paso cuenta. Este es tu espacio para seguir creciendo.</p></div>
       </header>
+      {seguimiento.error && <div className="panel-alumno__mensaje panel-alumno__mensaje--error" role="alert"><p>{seguimiento.error}</p><button className="panel-alumno__boton" onClick={seguimiento.recargar}>Reintentar avance</button></div>}
+      {seguimiento.datos?.modulos.some(m => m.requiere_revision) && <p className="panel-alumno__mensaje" role="status">Tu historial tiene contenidos pendientes que requieren revisión. Consulta el temario para identificar el curso y las lecciones; tus constancias emitidas se conservan.</p>}
       {mensaje && <p className={`panel-alumno__mensaje${mensaje.error ? " panel-alumno__mensaje--error" : ""}`} role={mensaje.error ? "alert" : "status"}>{mensaje.texto}</p>}
-      <section className="panel-alumno__tarjeta" aria-labelledby="datos-perfil">
-        <h2 id="datos-perfil">Datos personales</h2>
+      <section className="perfil-indicadores" aria-label="Resumen de tu aprendizaje">
+        <article className="experiencia-tarjeta"><span className="experiencia-icono"><ChartNoAxesColumn size={22} aria-hidden="true" /></span><div><h2>Avance general</h2><strong>{progreso ? `${porcentaje}%` : "—"}</strong><p>{progreso ? `${vistos} de ${TOTAL_CONTENIDOS} contenidos` : progreso === false ? "Avance no disponible" : "Cargando avance…"}</p></div></article>
+        <article className="experiencia-tarjeta"><span className="experiencia-icono"><BookOpen size={22} aria-hidden="true" /></span><div><h2>Módulos completados</h2><strong>{progreso ? `${completados} / ${MODULOS.length}` : "—"}</strong><p>Tu recorrido de aprendizaje</p></div></article>
+        <article className="experiencia-tarjeta"><span className="experiencia-icono"><Award size={22} aria-hidden="true" /></span><div><h2>Constancias disponibles</h2><strong>{certificados !== null && certificados !== false && progreso ? constancias.length : "—"}</strong><p>Reconocimientos a tu esfuerzo</p></div></article>
+      </section>
+      <div className="perfil-personalizacion">
+      <section className="experiencia-tarjeta" aria-labelledby="datos-perfil">
+        <div className="perfil-titulo"><span className="experiencia-icono"><UserRound size={21} aria-hidden="true" /></span><div><h2 id="datos-perfil">Datos personales</h2><p>Tu información, siempre al día.</p></div></div>
         {editando ? (
           <form className="panel-alumno__formulario" onSubmit={guardar}>
             <label>Nombre<input name="nombre" autoComplete="given-name" defaultValue={datos.nombre} required /></label>
@@ -133,8 +148,8 @@ export default function PerfilAlumno() {
           <button className="panel-alumno__boton panel-alumno__boton--secundario" onClick={() => { setMensaje(null); setEditando(true); }}><Pencil size={17} aria-hidden="true" /> Editar datos</button>
         </>}
       </section>
-      <section className="panel-alumno__tarjeta" aria-labelledby="avatar-perfil">
-        <h2 id="avatar-perfil">Imagen de perfil</h2>
+      <section className="experiencia-tarjeta" aria-labelledby="avatar-perfil">
+        <div className="perfil-titulo"><span className="experiencia-icono"><Camera size={21} aria-hidden="true" /></span><div><h2 id="avatar-perfil">Hazlo tuyo</h2><p>Elige cómo quieres aparecer.</p></div></div>
         <div className="panel-alumno__formulario">
           <label>Avatar<select value={avatar.tipo} onChange={evento => elegirAvatar({ tipo: evento.target.value })}>
             {Object.entries(AVATARES).map(([tipo, etiqueta]) => <option key={tipo} value={tipo}>{etiqueta}</option>)}
@@ -142,23 +157,30 @@ export default function PerfilAlumno() {
           </select></label>
           <label><span className="panel-alumno__fila"><Camera size={17} aria-hidden="true" /> Usar una foto en este navegador</span><input type="file" accept="image/jpeg,image/png,image/webp" onChange={elegirFoto} /></label>
         </div>
+        <p className="perfil-ayuda">JPG, PNG o WebP de hasta 512 KB. Tu imagen se guarda en este navegador.</p>
       </section>
-      <section className="panel-alumno__tarjeta" aria-labelledby="avance-perfil">
-        <h2 id="avance-perfil" className="panel-alumno__fila"><BookOpen size={21} aria-hidden="true" /> Avance académico</h2>
-        {progreso ? <dl className="panel-alumno__datos"><div><dt>Módulos completados</dt><dd>{completados} de {MODULOS.length}</dd></div><div><dt>Contenidos completados</dt><dd>{vistos} de {TOTAL_CONTENIDOS}</dd></div></dl>
+      </div>
+      <section className="experiencia-tarjeta perfil-avance" aria-labelledby="avance-perfil">
+        <div className="perfil-seccion-cabecera"><div className="perfil-titulo"><span className="experiencia-icono"><BookOpen size={21} aria-hidden="true" /></span><div><h2 id="avance-perfil">Tu aprendizaje, paso a paso</h2><p>Consulta tu avance y retoma tu siguiente objetivo.</p></div></div><Link className="perfil-enlace" to="/contenidos">Ir al temario <ArrowRight size={17} aria-hidden="true" /></Link></div>
+        {progreso ? <><div className="perfil-avance__general"><span>{vistos} de {TOTAL_CONTENIDOS} contenidos completados</span><strong>{porcentaje}%</strong><progress max={TOTAL_CONTENIDOS} value={vistos} aria-label="Avance académico general" /></div><details className="perfil-modulos"><summary>Ver avance por módulo</summary><ul>{MODULOS.map(modulo => {
+          const cantidad = Math.min(modulo.fin, avances.get(modulo.id) ?? 0);
+          return <li key={modulo.id}><img src={PORTADAS_MODULOS[modulo.id]?.src} alt="" width="72" height="56" loading="lazy" /><div><h3>{modulo.titulo}</h3><span>{cantidad} de {modulo.fin} contenidos</span><progress max={modulo.fin} value={cantidad} aria-label={`Avance en ${modulo.titulo}`} /></div><strong>{Math.round(cantidad * 100 / modulo.fin)}%</strong></li>;
+        })}</ul></details></>
           : <p role="status">{progreso === false ? "No pudimos consultar tu avance." : "Cargando avance…"}</p>}
       </section>
-      <section className="panel-alumno__tarjeta" aria-labelledby="certificados-perfil">
-        <h2 id="certificados-perfil" className="panel-alumno__fila"><GraduationCap size={21} aria-hidden="true" /> Constancias por módulo</h2>
+      <section className="experiencia-tarjeta" aria-labelledby="certificados-perfil">
+        <div className="perfil-titulo"><span className="experiencia-icono perfil-icono--oro"><Award size={21} aria-hidden="true" /></span><div><h2 id="certificados-perfil">Tus logros y constancias</h2><p>Celebra lo aprendido y descarga tus reconocimientos.</p></div></div>
         {certificados === false && <p role="status">No pudimos consultar tus constancias emitidas.</p>}
-        {progreso && constancias.length === 0 && <p>Completa un módulo y aprueba su evaluación, si la tiene, para obtener tu constancia.</p>}
+        {certificados === null && <p role="status">Cargando tus constancias…</p>}
+        {progreso && certificados !== null && certificados !== false && constancias.length === 0 && <div className="perfil-sin-constancias"><GraduationCap size={34} aria-hidden="true" /><h3>Tu próximo logro comienza con una lección.</h3><p>Completa un módulo y aprueba su evaluación, si la tiene, para obtener tu constancia.</p><Link className="experiencia-boton" to="/contenidos">Seguir aprendiendo <ArrowRight size={17} aria-hidden="true" /></Link></div>}
         {constancias.length > 0 && <ul className="panel-alumno__certificados">{constancias.map(modulo => (
           <li key={modulo.id}>
             <span className="panel-alumno__fila"><FileText size={17} aria-hidden="true" /> {modulo.titulo}</span>
-            <DescargarConstancia moduloId={modulo.id} />
+            <DescargarConstancia moduloId={modulo.id} emitida={emitidas.has(modulo.id)} />
           </li>
         ))}</ul>}
       </section>
+      <p className="experiencia-credito">Fotografía de portada de <a href={portada.fuente} target="_blank" rel="noreferrer">Pexels</a>. Fotografías de módulos disponibles en los créditos del <Link to="/contenidos">temario</Link>.</p>
     </div>
   );
 }

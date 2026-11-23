@@ -1,7 +1,7 @@
 // src/pages/contenido/modulo_1_contenido_19.jsx
 import { useState, useEffect } from "react";
 import { useNavigate } from "react-router-dom";
-import axios from "axios";
+import axios from "../../context/api";
 import "@/Css/modulo_3_contenido_5.css";
 
 import wBusinessIntroImg from "../../assets/wBusinessIntro.png";

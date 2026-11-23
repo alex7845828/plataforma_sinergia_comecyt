@@ -1,6 +1,6 @@
 import { useState, useEffect } from "react";
 import { useNavigate } from "react-router-dom";
-import axios from "axios";
+import axios from "../../context/api";
 import "../../Css/modulo_1_contenido_2.css";
 
 import placeholder from "../../assets/placeholder.png";
@@ -78,7 +78,7 @@ export default function ContenidoCrearCorreoGmail() {
 
         if (modulo1) {
           setTotalContenidos(modulo1.total_contenidos); // 👈 NUEVO
-          if (modulo1.progreso_actual >= NUM_CONTENIDO) {
+          if ((modulo1.contenidos_completados?.includes(NUM_CONTENIDO) || modulo1.vista_previa === true)) {
             setModoLibre(true);
           }
         }

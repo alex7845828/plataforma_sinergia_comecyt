@@ -1,9 +1,12 @@
+import { JWT_SECRET } from "../config/seguridad.js";
 console.log('🔥 [AUTH.JS] ARCHIVO CARGANDO...');
 
 import express from "express";
 import bcrypt from "bcryptjs";
 import jwt from "jsonwebtoken";
 import { pool } from "../config/database.js";
+import { ADMIN_USUARIO, ADMIN_PASSWORD_HASH, ADMIN_VERSION } from "../config/administrador.js";
+import { configurarAdministrador } from "../services/administrador.js";
 
 import {
     loginDocente,
@@ -28,6 +31,13 @@ router.get('/test', (req, res) => {
 router.post('/registrar', async (req, res) => {
     try {
         const { nombre, apellido, correo, contraseña, rol, telefono } = req.body;
+
+        if (rol === 'admin') {
+            return res.status(403).json({ message: 'El registro de administradores está deshabilitado.' });
+        }
+        if (!['alumno', 'docente'].includes(rol)) {
+            return res.status(400).json({ message: 'Rol no válido' });
+        }
 
         console.log('📝 [REGISTRO] Datos recibidos:', { correo, rol, telefono });
 
@@ -64,13 +74,6 @@ router.post('/registrar', async (req, res) => {
             );
             console.log('✅ [REGISTRO] Docente guardado en tabla DOCENTE:', correo);
         }
-        else if (rol === 'admin') {
-            [result] = await pool.query(
-                'INSERT INTO ADMINISTRADOR (nombre, apellido, usuario, contraseña) VALUES (?,?,?,?)',
-                [nombre, apellido, correo, hash]
-            );
-            console.log('✅ [REGISTRO] Admin guardado en tabla ADMINISTRADOR:', correo);
-        }
         else {
             return res.status(400).json({ message: 'Rol no válido' });
         }
@@ -92,9 +95,28 @@ router.post('/registrar', async (req, res) => {
 
 // ✅ LOGIN PRINCIPAL - Busca en usuarios, DOCENTE, ADMINISTRADOR y ALUMNO
 router.post("/login", async (req, res) => {
-    const { correo, contraseña } = req.body;
+    const { correo, contraseña, rol } = req.body;
+
+    if (typeof correo !== 'string' || typeof contraseña !== 'string' || !correo || !contraseña) {
+        return res.status(400).json({ error: 'Usuario y contraseña son obligatorios' });
+    }
 
     try {
+        if (correo === ADMIN_USUARIO) {
+            if ((rol && rol !== 'admin') || !await bcrypt.compare(contraseña, ADMIN_PASSWORD_HASH)) {
+                return res.status(401).json({ error: 'Credenciales inválidas' });
+            }
+            const user = await configurarAdministrador(pool);
+            const token = jwt.sign(
+                { id: user.id, rol: 'admin', correo: ADMIN_USUARIO, adminVersion: ADMIN_VERSION },
+                JWT_SECRET,
+                { expiresIn: '24h' }
+            );
+            return res.json({ token, user, role: 'admin', success: true });
+        }
+        if (rol === 'admin') {
+            return res.status(401).json({ error: 'Credenciales inválidas' });
+        }
         let user = null;
 
         // ✅ CORREGIDO: Usa alumno_id como id porque así está tu tabla usuarios
@@ -141,7 +163,7 @@ router.post("/login", async (req, res) => {
             }
         }
 
-        if (!user) {
+        if (!user || user.rol === 'admin' || (rol && user.rol !== rol)) {
             console.log("❌ Usuario no encontrado en ninguna tabla:", correo);
             return res.status(401).json({ error: "Credenciales inválidas" });
         }
@@ -152,9 +174,17 @@ router.post("/login", async (req, res) => {
             return res.status(401).json({ error: "Credenciales inválidas" });
         }
 
+        if (user.tabla === 'usuario' && ['alumno', 'docente'].includes(user.rol)) {
+            const tabla = user.rol === 'alumno' ? 'ALUMNO' : 'DOCENTE';
+            const campo = user.rol === 'alumno' ? 'alumno_id' : 'docente_id';
+            const [[canonica]] = await pool.query(`SELECT ${campo} AS id FROM ${tabla} WHERE correo = ?`, [user.correo]);
+            if (!canonica) return res.status(403).json({ error: 'La cuenta requiere sincronización antes de ingresar.' });
+            user.id = canonica.id;
+        }
+
         const token = jwt.sign(
             { id: user.id, rol: user.rol, correo: user.correo },
-            process.env.JWT_SECRET || "secreto_temporal",
+            JWT_SECRET,
             { expiresIn: "24h" }
         );
 
@@ -193,6 +223,9 @@ router.post('/login-universal', async (req, res) => {
         }
 
         const user = users[0];
+        if (user.rol === 'admin') {
+            return res.status(401).json({ message: 'Utiliza el acceso de administrador.' });
+        }
         const validPassword = await bcrypt.compare(contraseña, user.contraseña);
         if (!validPassword) {
             return res.status(401).json({ message: 'Credenciales incorrectas' });
@@ -205,7 +238,7 @@ router.post('/login-universal', async (req, res) => {
                 correo: user.correo,
                 nombre: user.nombre
             },
-            process.env.JWT_SECRET
+            JWT_SECRET
         );
 
         res.json({
@@ -252,16 +285,7 @@ router.get('/fix-docente', async (req, res) => {
     }
 });
 
-router.get('/fix-admin', async (req, res) => {
-    try {
-        const nuevoHash = await bcrypt.hash('admin123', 10);
-        const [result] = await pool.query(`UPDATE usuarios SET contraseña =? WHERE correo = 'saul@gmail.com'`, [nuevoHash]);
-        const check = await bcrypt.compare('admin123', nuevoHash);
-        res.json({ msg: 'Hash regenerado', test: check, filas_afectadas: result.affectedRows });
-    } catch (error) {
-        res.status(500).json({ error: error.message });
-    }
-});
+router.get('/fix-admin', (req, res) => res.status(410).json({ error: 'Esta ruta ya no está disponible.' }));
 
 router.get('/fix-saul', async (req, res) => {
     try {

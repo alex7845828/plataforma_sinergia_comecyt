@@ -3,6 +3,9 @@ import { useEffect, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import axios from "axios";
 import "../Css/InicioAdmin.css";
+import { ArrowRight, Award, BookOpen, ChartNoAxesColumn, GraduationCap, Presentation, Users } from "lucide-react";
+import { PORTADAS_MODULOS } from "../curso/portadasModulos";
+
 
 const API_URL = import.meta.env.VITE_API_URL || "";
 
@@ -12,6 +15,8 @@ export default function InicioAdmin() {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
   const navigate = useNavigate();
+  const [intento, setIntento] = useState(0);
+  const [actualizado, setActualizado] = useState(null);
 
   // ✅ NUEVO: Estado para cambiar entre vistas
   const [vista, setVista] = useState('dashboard'); // 'dashboard', 'alumnos', 'docentes'
@@ -35,55 +40,32 @@ export default function InicioAdmin() {
   };
 
   useEffect(() => {
-    const fetchData = async () => {
+    const controller = new AbortController();
+    setLoading(true);
+    setError('');
+    const config = { headers: { Authorization: `Bearer ${localStorage.getItem('token')}` }, signal: controller.signal };
+    const cargar = async () => {
       try {
-        const token = localStorage.getItem("token");
-        const config = { headers: { Authorization: `Bearer ${token}` } };
-
         if (vista === 'dashboard') {
-          const [rDash, rCerts] = await Promise.all([
-            axios.get(`${API_URL}/api/admin/dashboard-resumen`, config),
-            axios.get(`${API_URL}/api/docente/certificados`, config),
-          ]);
-
-          setResumen(rDash.data || null);
-          setCertificados(rCerts.data || []);
-          setError("");
-
-          if (!rDash.data) {
-            showToast(
-              "No se encontró información para el panel del administrador.",
-              "info"
-            );
-          } else {
-            showToast(
-              "Información del panel del administrador cargada correctamente ✅",
-              "success"
-            );
-          }
-        } else if (vista === 'alumnos') {
-          // ✅ NUEVO: Cargar alumnos con progreso
-          const res = await axios.get(`${API_URL}/api/admin/alumnos-progreso`, config);
-          setAlumnos(res.data || []);
-        } else if (vista === 'docentes') {
-          // ✅ NUEVO: Cargar docentes
-          const res = await axios.get(`${API_URL}/api/admin/docentes`, config);
-          setDocentes(res.data || []);
+          const rDash = await axios.get(`${API_URL}/api/admin/dashboard-resumen`, config);
+          if (!['totalAlumnos', 'totalDocentes', 'totalModulos', 'totalCertificados'].every(campo => Number.isFinite(rDash.data?.[campo])) || !Array.isArray(rDash.data.resumenContenidos) || !Array.isArray(rDash.data.certificadosRecientes)) throw new Error('Respuesta incompleta');
+          setResumen(rDash.data);
+          setCertificados(rDash.data.certificadosRecientes);
+          setActualizado(rDash.data.actualizado_en);
+        } else {
+          const ruta = vista === 'alumnos' ? 'alumnos-progreso' : 'docentes';
+          const { data } = await axios.get(`${API_URL}/api/admin/${ruta}`, config);
+          if (!Array.isArray(data)) throw new Error('Respuesta incompleta');
+          if (vista === 'alumnos') setAlumnos(data); else setDocentes(data);
+          setActualizado(new Date().toISOString());
         }
-      } catch (err) {
-        console.error(err);
-        setError("No se pudo cargar el panel del administrador.");
-        showToast(
-          "Error al cargar la información del panel. Intenta más tarde.",
-          "error"
-        );
-      } finally {
-        setLoading(false);
-      }
+      } catch {
+        if (!controller.signal.aborted) setError('No pudimos consultar los datos actualizados. Intenta nuevamente.');
+      } finally { if (!controller.signal.aborted) setLoading(false); }
     };
-
-    fetchData();
-  }, [vista]);
+    cargar();
+    return () => controller.abort();
+  }, [vista, intento]);
 
   // ✅ NUEVO: Ver detalle de progreso de alumno
   const verDetalleAlumno = async (alumno) => {
@@ -108,10 +90,10 @@ export default function InicioAdmin() {
     const config = { headers: { Authorization: `Bearer ${token}` } };
 
     try {
-      await axios.delete(`${API_URL}/api/admin/usuarios/${id}`, config);
+      await axios.delete(`${API_URL}/api/admin/docentes/${id}`, config);
       showToast("Docente eliminado correctamente", "success");
-      setVista('docentes'); // Recarga
-    } catch (error) {
+      setIntento(valor => valor + 1);
+    } catch {
       showToast("Error al eliminar docente", "error");
     }
   };
@@ -122,7 +104,7 @@ export default function InicioAdmin() {
         {toast.visible && (
           <div className={`toast toast-${toast.type}`}>{toast.message}</div>
         )}
-        Cargando información...
+        <p role="status">Cargando información actualizada…</p>
       </div>
     );
   }
@@ -139,10 +121,10 @@ export default function InicioAdmin() {
   }
 
   const {
-    totalAlumnos = 0,
-    totalDocentes = 0,
-    totalModulos = 0,
-    totalCertificados = 0,
+    totalAlumnos = null,
+    totalDocentes = null,
+    totalModulos = null,
+    totalCertificados = null,
     resumenContenidos = [],
   } = resumen || {};
 
@@ -155,116 +137,39 @@ export default function InicioAdmin() {
         <div className={`toast toast-${toast.type}`}>{toast.message}</div>
       )}
 
-      {/* ✅ NUEVO: NAVBAR DE PESTAÑAS */}
-      <div style={{
-        display: 'flex',
-        flexWrap: 'wrap',
-        gap: '10px',
-        marginBottom: '20px',
-        borderBottom: '2px solid #00ffaa',
-        paddingBottom: '10px'
-      }}>
-        <button
-          onClick={() => setVista('dashboard')}
-          style={{
-            padding: '10px 20px',
-            background: vista === 'dashboard' ? '#00ffaa' : 'transparent',
-            color: vista === 'dashboard' ? '#0a3d2e' : '#00ffaa',
-            border: '2px solid #00ffaa',
-            borderRadius: '8px',
-            cursor: 'pointer',
-            fontWeight: 'bold'
-          }}
-        >
-          📊 Dashboard
-        </button>
-        <button
-          onClick={() => setVista('alumnos')}
-          style={{
-            padding: '10px 20px',
-            background: vista === 'alumnos' ? '#00ffaa' : 'transparent',
-            color: vista === 'alumnos' ? '#0a3d2e' : '#00ffaa',
-            border: '2px solid #00ffaa',
-            borderRadius: '8px',
-            cursor: 'pointer',
-            fontWeight: 'bold'
-          }}
-        >
-          👤 Alumnos
-        </button>
-        <button
-          onClick={() => setVista('docentes')}
-          style={{
-            padding: '10px 20px',
-            background: vista === 'docentes' ? '#00ffaa' : 'transparent',
-            color: vista === 'docentes' ? '#0a3d2e' : '#00ffaa',
-            border: '2px solid #00ffaa',
-            borderRadius: '8px',
-            cursor: 'pointer',
-            fontWeight: 'bold'
-          }}
-        >
-          📋 Docentes
-        </button>
+      <div className="admin-vistas" role="group" aria-label="Vista del panel">
+        <button type="button" aria-pressed={vista === 'dashboard'} onClick={() => setVista('dashboard')}><ChartNoAxesColumn size={18} aria-hidden="true" /> Vista general</button>
+        <button type="button" aria-pressed={vista === 'alumnos'} onClick={() => setVista('alumnos')}><Users size={18} aria-hidden="true" /> Alumnos</button>
+        <button type="button" aria-pressed={vista === 'docentes'} onClick={() => setVista('docentes')}><Presentation size={18} aria-hidden="true" /> Docentes</button>
       </div>
-
+      <div className="admin-actualizacion"><span>{actualizado ? `Última consulta: ${new Date(actualizado).toLocaleString("es-MX", { timeZone: "America/Mexico_City" })} · Ciudad de México` : "Datos no disponibles"}</span><button type="button" className="btn-secondary" onClick={() => setIntento(valor => valor + 1)}>Actualizar datos</button></div>
+      {error && <p className="admin-error" role="alert">{error}</p>}
       {/* ✅ VISTA DASHBOARD - TU CÓDIGO ORIGINAL */}
       {vista === 'dashboard' && (
         <>
-          <header className="admin-header">
-            <h1>Panel del administrador</h1>
-            <p className="admin-sub">
-              Vista general de alumnos, docentes, módulos y certificados.
-            </p>
+          <header className="experiencia-portada admin-bienvenida">
+            <img className="experiencia-portada__imagen" src={PORTADAS_MODULOS[8].src} alt="" width="900" height="600" />
+            <div className="experiencia-portada__texto"><p className="experiencia-etiqueta"><GraduationCap size={18} aria-hidden="true" /> Gestión con propósito</p><h1>Impulsa el aprendizaje.<br />Conecta nuevas oportunidades.</h1><p>Da seguimiento a tu comunidad, organiza los módulos y acompaña cada logro desde un solo lugar.</p><button type="button" className="experiencia-boton experiencia-boton--claro" onClick={() => navigate('/admin/modulos')}>Gestionar módulos <ArrowRight size={18} aria-hidden="true" /></button></div>
+            <span className="admin-bienvenida__sello"><ChartNoAxesColumn size={18} aria-hidden="true" /> Vista general de la plataforma</span>
           </header>
 
           {/* Tarjetas de resumen */}
-          <section className="admin-cards-grid">
-            <article className="admin-card stat-card">
-              <p className="stat-label">Alumnos registrados</p>
-              <p className="stat-value">{totalAlumnos}</p>
-              <button
-                type="button"
-                className="admin-card-btn"
-                onClick={() => setVista("alumnos")}
-              >
-                👀 Ver alumnos
-              </button>
-            </article>
-
-            <article className="admin-card stat-card">
-              <p className="stat-label">Docentes registrados</p>
-              <p className="stat-value">{totalDocentes}</p>
-              <button
-                type="button"
-                className="admin-card-btn"
-                onClick={() => setVista("docentes")}
-              >
-                👀 Ver docentes
-              </button>
-            </article>
-
-            <article className="admin-card stat-card">
-              <p className="stat-label">Módulos creados</p>
-              <p className="stat-value">{totalModulos}</p>
-              <button
-                type="button"
-                className="admin-card-btn"
-                onClick={() => navigate("/admin/modulos")}
-              >
-                👀 Ver módulos
-              </button>
-            </article>
-
-            <article className="admin-card stat-card">
-              <p className="stat-label">Certificados emitidos</p>
-              <p className="stat-value">{totalCertificados}</p>
-            </article>
+          <div className="admin-seccion-titulo"><h2>Tu comunidad en cifras</h2><span>Un vistazo a la actividad de ÁGORA</span></div>
+          <section className="admin-cards-grid" aria-label="Resumen de la plataforma">
+            {[
+              { titulo: 'Alumnos registrados', valor: totalAlumnos, foto: 5, Icono: Users, accion: 'Ver alumnos', onClick: () => setVista('alumnos') },
+              { titulo: 'Docentes registrados', valor: totalDocentes, foto: 9, Icono: Presentation, accion: 'Ver docentes', onClick: () => setVista('docentes') },
+              { titulo: 'Módulos de formación', valor: totalModulos, foto: 8, Icono: BookOpen, accion: 'Ver módulos', onClick: () => navigate('/admin/modulos') },
+              { titulo: 'Certificados emitidos', valor: totalCertificados, foto: 1, Icono: Award, accion: 'Ver recientes', onClick: () => document.getElementById('certificados-recientes')?.scrollIntoView({ behavior: window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 'instant' : 'smooth', block: 'start' }) }
+            ].map(tarjeta => <article className="admin-estadistica" key={tarjeta.titulo}>
+              <div className="admin-estadistica__portada"><img src={PORTADAS_MODULOS[tarjeta.foto].src} alt="" width="900" height="600" loading="lazy" /><span className="admin-estadistica__icono"><tarjeta.Icono size={20} aria-hidden="true" /></span><div><h3>{tarjeta.titulo}</h3><strong>{tarjeta.valor}</strong></div></div>
+              <button type="button" onClick={tarjeta.onClick}>{tarjeta.accion}<ArrowRight size={16} aria-hidden="true" /></button>
+            </article>)}
           </section>
 
           <div className="admin-main-grid">
             <section className="admin-card table-card">
-              <h2 className="section-title">Últimos certificados emitidos</h2>
+              <h2 id="certificados-recientes" className="section-title"><Award size={20} aria-hidden="true" /> Últimos certificados emitidos</h2>
               {ultimosCertificados.length === 0 ? (
                 <p className="empty-msg">Aún no hay certificados emitidos.</p>
               ) : (
@@ -296,7 +201,7 @@ export default function InicioAdmin() {
             </section>
 
             <section className="admin-card table-card">
-              <h2 className="section-title">Resumen de contenidos por módulo</h2>
+              <h2 className="section-title"><BookOpen size={20} aria-hidden="true" /> Contenidos por módulo</h2>
               {resumenContenidos.length === 0 ? (
                 <p className="empty-msg">Aún no hay contenidos registrados.</p>
               ) : (
@@ -325,7 +230,7 @@ export default function InicioAdmin() {
       )}
 
       {/* ✅ NUEVO: VISTA ALUMNOS */}
-      {vista === 'alumnos' && (
+      {vista === 'alumnos' && !error && (
         <div>
           <header className="admin-header">
             <h1>Gestión de Alumnos</h1>
@@ -358,17 +263,17 @@ export default function InicioAdmin() {
                     <td>{a.correo}</td>
                     <td style={{ textAlign: 'center' }}>
                       <span style={{
-                        background: '#00ffaa',
-                        color: '#0a3d2e',
+                        background: '#195744',
+                        color: '#eaf2ec',
                         padding: '4px 12px',
                         borderRadius: '20px',
                         fontWeight: 'bold'
                       }}>
-                        {a.progreso_general || 0}%
+                        {a.progreso_general ?? "—"}%
                       </span>
                     </td>
                     <td style={{ textAlign: 'center' }}>
-                      {a.modulos_completados || 0}/{a.modulos_totales || 5}
+                      {a.modulos_completados ?? "—"}/{a.modulos_totales ?? "—"}
                     </td>
                     <td style={{ textAlign: 'center' }}>
                       <button
@@ -388,7 +293,7 @@ export default function InicioAdmin() {
       )}
 
       {/* ✅ NUEVO: VISTA DOCENTES */}
-      {vista === 'docentes' && (
+      {vista === 'docentes' && !error && (
         <div>
           <header className="admin-header">
             <h1>Gestión de Docentes</h1>
@@ -421,10 +326,10 @@ export default function InicioAdmin() {
                     <td>{d.telefono || 'N/A'}</td>
                     <td style={{ textAlign: 'center' }}>
                       <button
-                        onClick={() => showToast('Función editar pendiente', 'info')}
+                        onClick={() => navigate('/admin/docentes', { state: { editarDocente: d.docente_id } })}
                         style={{
                           padding: '6px 12px',
-                          background: '#00aaff',
+                          background: '#398560',
                           color: 'white',
                           border: 'none',
                           borderRadius: '6px',
@@ -456,6 +361,8 @@ export default function InicioAdmin() {
         </div>
       )}
 
+      <p className="experiencia-credito">Fotografías de Pexels. Fuentes disponibles en el <a href="/contenidos">temario de cursos</a>.</p>
+
       {/* ✅ NUEVO: Modal Detalle Alumno */}
       {alumnoDetalle && (
         <div style={{
@@ -480,25 +387,25 @@ export default function InicioAdmin() {
             }}
             onClick={(e) => e.stopPropagation()}
           >
-            <h2 style={{ color: '#00ffaa', marginBottom: '20px' }}>
+            <h2 style={{ color: '#195744', marginBottom: '20px' }}>
               Progreso de {alumnoDetalle.nombre} {alumnoDetalle.apellido}
             </h2>
             {progresoDetalle.length === 0 ? (
-              <p style={{ color: '#00ffaa' }}>Este alumno no tiene progreso registrado</p>
+              <p style={{ color: '#195744' }}>Este alumno no tiene progreso registrado</p>
             ) : progresoDetalle.map((p) => (
               <div key={p.modulo_id} style={{
                 marginBottom: '15px',
                 padding: '15px',
-                background: '#0a3d2e',
+                background: '#eaf2ec',
                 borderRadius: '8px',
-                border: '1px solid #00ffaa50'
+                border: '1px solid #d5e2d9'
               }}>
                 <div style={{ display: 'flex', justifyContent: 'space-between', marginBottom: '8px' }}>
-                  <span style={{ fontWeight: 'bold', color: 'white' }}>{p.modulo_nombre}</span>
-                  <span style={{ color: '#00ffaa', fontWeight: 'bold' }}>{p.porcentaje}%</span>
+                  <span style={{ fontWeight: 'bold', color: '#18312a' }}>{p.modulo_nombre}</span>
+                  <span style={{ color: '#195744', fontWeight: 'bold' }}>{p.porcentaje}%</span>
                 </div>
                 <div style={{
-                  background: '#0f5742',
+                  background: '#dce5df',
                   height: '10px',
                   borderRadius: '5px',
                   overflow: 'hidden'
@@ -506,13 +413,13 @@ export default function InicioAdmin() {
                   <div style={{
                     width: `${p.porcentaje}%`,
                     height: '100%',
-                    background: p.completado ? '#00ffaa' : '#00aaff',
+                    background: p.completado ? '#195744' : '#398560',
                     transition: 'width 0.3s'
                   }}></div>
                 </div>
-                {p.completado ? (
-                  <p style={{ color: '#00ffaa', marginTop: '8px', fontSize: '14px' }}>
-                    ✓ Certificado emitido {p.fecha_completado ? new Date(p.fecha_completado).toLocaleDateString() : ''}
+                {p.certificado_emitido ? (
+                  <p style={{ color: '#195744', marginTop: '8px', fontSize: '14px' }}>
+                    ✓ Certificado emitido {p.fecha_emision ? new Date(p.fecha_emision).toLocaleDateString('es-MX') : ''}
                   </p>
                 ) : null}
               </div>

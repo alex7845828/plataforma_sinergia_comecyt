@@ -1,3 +1,4 @@
+import { modulosVistaPrevia } from "../services/evaluacionesGuiadas.js";
 import express from "express";
 import path from "node:path";
 import { randomUUID } from "node:crypto";
@@ -17,6 +18,7 @@ const archivoAgora = /^Constancia_AGORA_M\d+_(?:v\d+_)?[a-f0-9-]{36}\.pdf$/;
 
 router.post("/generar", verifyToken, verifyAlumno, async (req, res) => {
   const moduloId = Number(req.body?.modulo_id);
+  if (modulosVistaPrevia(req).includes(moduloId)) return res.status(403).json({ error: 'La vista previa no emite ni modifica constancias.' });
   const definicion = catalogo.find(modulo => modulo.id === moduloId);
   if (!definicion) return res.status(400).json({ error: "Selecciona un módulo válido." });
 
@@ -48,17 +50,14 @@ router.post("/generar", verifyToken, verifyAlumno, async (req, res) => {
       });
     }
 
-    if (archivoAgora.test(archivo)) {
-      if (!archivo.startsWith(`Constancia_AGORA_M${moduloId}_${VERSION_CONSTANCIA}_`)) pdf = null;
-    } else {
-      const avance = await cargarAvance(db, req.user.correo, moduloId, modulo.total_contenidos);
-      const aprobados = await modulosAprobados(db, alumno.alumno_id);
-      if (avance.size === modulo.total_contenidos && aprobados.has(moduloId)) {
-        pdf = null;
-      } else if (!pdf) {
-        return res.status(403).json({ error: "Completa las lecciones y aprueba la evaluación del módulo para obtener tu constancia." });
-      }
-    }
+    const avance = await cargarAvance(db, req.user.correo, moduloId, modulo.total_contenidos);
+    const aprobados = await modulosAprobados(db, alumno.alumno_id);
+    const elegible = avance.size === modulo.total_contenidos && aprobados.has(moduloId);
+    // Un documento ya emitido se conserva. Nunca se fabrica avance para regenerarlo.
+    if (!elegible && !pdf) return res.status(existente ? 409 : 403).json({ error: existente
+      ? 'La constancia está registrada, pero su archivo o historial requiere revisión del docente. No se han alterado tus registros.'
+      : 'Completa las lecciones y aprueba la evaluación para obtener la constancia.' });
+    if (elegible && (!archivoAgora.test(archivo) || !archivo.startsWith(`Constancia_AGORA_M${moduloId}_${VERSION_CONSTANCIA}_`))) pdf = null;
 
     if (!pdf) {
       const folio = `AGORA-M${moduloId}-${alumno.alumno_id}`;

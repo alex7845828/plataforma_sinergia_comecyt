@@ -1,9 +1,13 @@
 // src/pages/ModulosAdmin.jsx
 import { useEffect, useState } from "react";
-import axios from "axios";
+import { useAuth } from "../context/auth";
 import "../Css/ModulosAdmin.css";
+import { BookOpen, Pencil } from "lucide-react";
+import { PORTADAS_MODULOS } from "../curso/portadasModulos";
+import { MODULOS } from "../curso/catalogo";
 
 export default function ModulosAdmin() {
+  const { api } = useAuth();
   const [modulos, setModulos] = useState([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
@@ -28,9 +32,10 @@ export default function ModulosAdmin() {
     }, 2500);
   };
 
+  useEffect(() => {
   const cargarModulos = async () => {
     try {
-      const { data } = await axios.get(
+      const { data } = await api.get(
         "/api/admin/modulos"
       );
       setModulos(data || []);
@@ -50,9 +55,8 @@ export default function ModulosAdmin() {
     }
   };
 
-  useEffect(() => {
     cargarModulos();
-  }, []);
+  }, [api]);
 
   const abrirEdicion = (m) => {
     setEditing(m.modulo_id);
@@ -70,7 +74,7 @@ export default function ModulosAdmin() {
   const guardarCambios = async (e) => {
     e.preventDefault();
     try {
-      await axios.put(
+      await api.put(
         `/api/admin/modulos/${editing}`,
         form
       );
@@ -99,8 +103,8 @@ export default function ModulosAdmin() {
         <div>
           <h1>Módulos de formación</h1>
           <p className="admin-sub">
-            Revisa el progreso promedio por módulo y el resumen de contenidos,
-            evaluaciones y certificados emitidos.
+            Consulta el avance de contenidos de los alumnos con actividad. El total
+            de contenidos incluye las evaluaciones; los certificados se cuentan por separado.
           </p>
         </div>
       </header>
@@ -120,37 +124,33 @@ export default function ModulosAdmin() {
             return (
               <article className="mod-card" key={m.modulo_id}>
                 <header className="mod-card-header">
+                  {PORTADAS_MODULOS[m.modulo_id] && <img className="mod-card__foto" src={PORTADAS_MODULOS[m.modulo_id].src} alt="" width="900" height="600" loading="lazy" style={{ objectPosition: PORTADAS_MODULOS[m.modulo_id].posicion || 'center' }} />}
                   <div>
-                    <span className="mod-chip">ID {m.modulo_id}</span>
+                    <span className="mod-chip">Módulo {MODULOS.find(modulo => modulo.id === Number(m.modulo_id))?.numero ?? m.modulo_id}</span>
                     <h2>{m.titulo}</h2>
+                    <p className="mod-desc">{m.descripcion}</p>
                   </div>
                   <button
                     type="button"
                     className="btn-link"
                     onClick={() => abrirEdicion(m)}
                   >
-                    Editar
+                    <Pencil size={15} aria-hidden="true" /> Editar
                   </button>
                 </header>
 
-                <p className="mod-desc">{m.descripcion}</p>
-
+                <div className="mod-card__detalle">
                 <div className="mod-progress-row">
-                  <span>Progreso promedio</span>
+                  <span>Avance medio · alumnos con actividad</span>
                   <span className="mod-progress-value">
                     {progreso.toFixed(1)}%
                   </span>
                 </div>
-                <div className="mod-progress-bar">
-                  <div
-                    className="mod-progress-fill"
-                    style={{ width: `${progreso}%` }}
-                  />
-                </div>
+                <progress className="mod-card__progreso" max={100} value={progreso} aria-label={`Progreso promedio en ${m.titulo}`} />
 
                 <div className="mod-stats">
                   <div className="mod-stat">
-                    <span className="mod-stat-label">Alumnos</span>
+                    <span className="mod-stat-label">Con actividad</span>
                     <span className="mod-stat-number">
                       {m.total_alumnos}
                     </span>
@@ -174,6 +174,7 @@ export default function ModulosAdmin() {
                     </span>
                   </div>
                 </div>
+                </div>
               </article>
             );
           })}
@@ -185,6 +186,8 @@ export default function ModulosAdmin() {
           )}
         </div>
       )}
+
+      <p className="experiencia-credito"><BookOpen size={14} aria-hidden="true" /> Fotografías de Pexels. Consulta las fuentes en el <a href="/contenidos">temario de cursos</a>.</p>
 
       {/* Modal de edición de módulo */}
       {editing && (

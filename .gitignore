@@ -4,3 +4,9 @@ node_modules/
 .DS_Store
 dist/
 build/
+*.log
+*.env.save
+/plataforma_sinergia_comecyt/
+/Comecyt/Comecyt/Backend/plataforma_sinergia_comecyt/
+/Comecyt/Comecyt/Backend/Certificados/
+/respaldos-locales/

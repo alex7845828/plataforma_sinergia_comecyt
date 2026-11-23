@@ -1,26 +1,22 @@
-.admin-sidebar {
-  width: 230px;
-  background: #1b2838;
-  color: white;
-  padding: 20px 15px;
+.admin-layout .admin-sidebar { display:flex; flex-direction:column; width:230px; padding:28px 16px; background:#133d32; color:#fff; flex-shrink:0; }
+.admin-sidebar__marca { display:flex; align-items:center; gap:12px; padding:0 12px 30px; }
+.admin-sidebar__marca > span { display:grid; place-items:center; width:45px; height:45px; border-radius:12px; background:#ffffff12; color:#d8edb4; }
+.admin-sidebar__marca strong { display:block; font-size:1.3rem; letter-spacing:.06em; }
+.admin-sidebar__marca small { display:block; margin-top:4px; color:#c6d9ce; font-size:.7rem; }
+.admin-sidebar__etiqueta { padding:0 14px; margin:0 0 12px; color:#aec6b8; font-size:.67rem; letter-spacing:.1em; text-transform:uppercase; }
+.admin-layout .admin-sidebar ul { display:grid; gap:7px; list-style:none; padding:0; margin:0; }
+.admin-layout .admin-sidebar li { margin:0; }
+.admin-layout .admin-sidebar a { display:flex; align-items:center; gap:12px; min-height:46px; padding:12px 14px; border-radius:10px; color:#dce9e1; text-decoration:none; font-size:.86rem; border:1px solid transparent; transition:background .2s; }
+.admin-layout .admin-sidebar a:hover { background:#ffffff0c; }
+.admin-layout .admin-sidebar a.active { color:#133d32; background:#d8edb4; font-weight:700; box-shadow:0 4px 12px #0001; }
+.admin-sidebar__nota { display:flex; gap:10px; margin-top:auto; padding:30px 10px 5px; color:#d8edb4; }
+.admin-sidebar__nota > svg { flex-shrink:0; }
+.admin-sidebar__nota strong { font-size:.74rem; }
+.admin-sidebar__nota p { margin:6px 0 0; color:#bed1c5; font-size:.72rem; line-height:1.6; }
+@media(max-width:900px) {
+  .admin-layout .admin-sidebar { width:100%; padding:12px; }
+  .admin-sidebar__marca, .admin-sidebar__etiqueta, .admin-sidebar__nota { display:none; }
+  .admin-layout .admin-sidebar ul { grid-template-columns:repeat(4,minmax(0,1fr)); }
+  .admin-layout .admin-sidebar a { justify-content:center; padding:10px 6px; gap:7px; font-size:.78rem; }
 }
-
-.admin-sidebar ul {
-  list-style: none;
-  padding: 0;
-}
-
-.admin-sidebar li {
-  margin-bottom: 18px;
-}
-
-.admin-sidebar a {
-  color: #cfd6e1;
-  text-decoration: none;
-  font-size: 17px;
-}
-
-.admin-sidebar a.active {
-  font-weight: bold;
-  color: #ffffff;
-}
+@media(max-width:480px) { .admin-layout .admin-sidebar ul { grid-template-columns:repeat(2,minmax(0,1fr)); } }

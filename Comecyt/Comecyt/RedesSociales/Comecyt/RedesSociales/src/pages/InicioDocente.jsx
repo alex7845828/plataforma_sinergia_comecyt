@@ -1,173 +1,32 @@
-// src/pages/InicioDocente.jsx
-import { useEffect, useState } from "react";
-import axios from "axios";
-import "../Css/InicioDocente.css";
+import { useState } from "react";
+import { Link } from "react-router-dom";
+import { ArrowRight, Award, BookOpen, ChartNoAxesColumn, GraduationCap, Users } from "lucide-react";
+import useConsultaDocente from "../hooks/useConsultaDocente";
+import { ActualizacionDocente, EstadoConsultaDocente } from "../Components/docente/DocenteUI";
+import { PORTADAS_MODULOS } from "../curso/portadasModulos";
 
 export default function InicioDocente() {
-  const [resumen, setResumen] = useState(null);
-  const [loading, setLoading] = useState(true);
-  const [error, setError] = useState("");
-
-  // 🔔 Toast notificaciones
-  const [toast, setToast] = useState({
-    visible: false,
-    message: "",
-    type: "info", // "success" | "error" | "info"
-  });
-
-  const showToast = (message, type = "info") => {
-    setToast({ visible: true, message, type });
-    setTimeout(() => {
-      setToast((t) => ({ ...t, visible: false }));
-    }, 2500);
-  };
-
-  useEffect(() => {
-    const fetchResumen = async () => {
-      try {
-        const { data } = await axios.get(
-          "/api/docente/dashboard-resumen"
-        );
-        setResumen(data || null);
-        setError("");
-
-        if (!data) {
-          showToast(
-            "No se encontró información para el panel del docente.",
-            "info"
-          );
-        } else {
-          showToast("Información del panel cargada correctamente ✅", "success");
-        }
-      } catch (err) {
-        console.error(err);
-        setError("Ocurrió un error al cargar el dashboard del docente.");
-        showToast(
-          "No se pudo cargar la información del panel. Intenta más tarde.",
-          "error"
-        );
-      } finally {
-        setLoading(false);
-      }
-    };
-
-    fetchResumen();
-  }, []);
-
-  const {
-    totalAlumnos = 0,
-    totalCertificados = 0,
-    promedioGeneral = null,
-    top3Alumnos = [],
-    progresoAlumnos = [],
-  } = resumen || {};
-
-  return (
-    <div className="docente-page docente-dashboard">
-      {/* 🔔 TOAST GLOBAL */}
-      {toast.visible && (
-        <div className={`toast toast-${toast.type}`}>{toast.message}</div>
-      )}
-
-      <header className="docente-header">
-        <h1>Panel del docente</h1>
-        <p className="docente-sub">
-          Resumen general de alumnos, calificaciones y certificados.
-        </p>
-      </header>
-
-      {/* ESTADOS DE CARGA / ERROR / CONTENIDO */}
-      {loading ? (
-        <div>Cargando información...</div>
-      ) : error ? (
-        <div className="error-msg">{error}</div>
-      ) : (
-        <>
-          {/* Tarjetas de resumen */}
-          <section className="doc-cards-grid">
-            <article className="doc-card stat-card">
-              <p className="stat-label">Alumnos inscritos</p>
-              <p className="stat-value">{totalAlumnos}</p>
-            </article>
-
-            <article className="doc-card stat-card">
-              <p className="stat-label">Certificados emitidos</p>
-              <p className="stat-value">{totalCertificados}</p>
-            </article>
-
-            <article className="doc-card stat-card">
-              <p className="stat-label">Promedio general</p>
-              <p className="stat-value">
-                {promedioGeneral !== null
-                  ? `${Number(promedioGeneral).toFixed(1)} / 100`
-                  : "—"}
-              </p>
-            </article>
-          </section>
-
-          <div className="docente-main-grid">
-            {/* Top 3 mejores promedios */}
-            <section className="doc-card top-section">
-              <h2 className="section-title">
-                Top 3 alumnos con mejor promedio
-              </h2>
-              {top3Alumnos.length === 0 ? (
-                <p className="empty-msg">Aún no hay resultados registrados.</p>
-              ) : (
-                <ol className="top-list">
-                  {top3Alumnos.map((al, idx) => (
-                    <li key={al.alumno_id}>
-                      <span className="top-rank">#{idx + 1}</span>
-                      <span className="top-name">
-                        {al.nombre} {al.apellido}
-                      </span>
-                      <span className="top-score">
-                        {Number(al.promedio || 0).toFixed(1)} pts
-                      </span>
-                    </li>
-                  ))}
-                </ol>
-              )}
-            </section>
-
-            {/* “Gráfica” simple de progreso por alumno */}
-            <section className="doc-card progress-section">
-              <h2 className="section-title">Progreso por alumno (Módulo 1)</h2>
-
-              {progresoAlumnos.length === 0 ? (
-                <p className="empty-msg">Sin datos de progreso todavía.</p>
-              ) : (
-                <ul className="progress-list">
-                  {progresoAlumnos.map((al) => {
-                    // progreso (0–29) → porcentaje
-                    const valor = Number(al.progreso || 0);
-                    const percentRaw = (valor / 29) * 100;
-                    const percent = Math.max(
-                      0,
-                      Math.min(100, Math.round(percentRaw))
-                    );
-
-                    return (
-                      <li key={al.alumno_id} className="progress-item">
-                        <div className="progress-label">
-                          {al.nombre} {al.apellido}
-                        </div>
-                        <div className="progress-bar">
-                          <div
-                            className="progress-fill"
-                            style={{ width: `${percent}%` }}
-                          />
-                        </div>
-                        <span className="progress-value">{percent}%</span>
-                      </li>
-                    );
-                  })}
-                </ul>
-              )}
-            </section>
-          </div>
-        </>
-      )}
-    </div>
-  );
+  const consulta = useConsultaDocente("/api/docente/panel");
+  const [todos, setTodos] = useState(false);
+  const panel = consulta.datos;
+  return <div className="docente-page">
+    <header className="experiencia-portada docente-portada"><img className="experiencia-portada__imagen" src={PORTADAS_MODULOS[9].src} alt="" width="900" height="600" /><div className="experiencia-portada__texto"><p className="experiencia-etiqueta"><GraduationCap size={18} aria-hidden="true" /> Enseñar también es acompañar</p><h1>Conecta con cada avance.<br />Acompaña nuevos logros.</h1><p>Consulta el aprendizaje del alumnado, revisa las evaluaciones y mantén tus certificados en orden.</p><Link className="experiencia-boton experiencia-boton--claro" to="/docente/alumnos">Ver alumnos <ArrowRight size={18} aria-hidden="true" /></Link></div><span className="docente-portada__sello">Seguimiento general de la plataforma</span></header>
+    <EstadoConsultaDocente {...consulta} />
+    {!consulta.cargando && !consulta.error && panel && <>
+      <ActualizacionDocente fecha={consulta.actualizado} recargar={consulta.recargar} />
+      <section className="docente-cifras" aria-label="Resumen académico">{[
+        { titulo: "Alumnos registrados", valor: panel.resumen.totalAlumnos, foto: 5, Icono: Users, ruta: "/docente/alumnos", detalle: "Consultar alumnado" },
+        { titulo: "Cursos disponibles", valor: panel.resumen.totalModulos, foto: 8, Icono: BookOpen, ruta: "#cursos-docente", detalle: "Explorar cursos" },
+        { titulo: "Certificados emitidos", valor: panel.resumen.totalCertificados, foto: 1, Icono: Award, ruta: "/docente/certificados", detalle: "Ver reconocimientos" },
+        { titulo: "Promedio general / 100", valor: panel.resumen.promedioGeneral === null ? "—" : panel.resumen.promedioGeneral.toFixed(1), foto: 9, Icono: ChartNoAxesColumn, ruta: "/docente/calificaciones", detalle: panel.resumen.alumnosEvaluados ? `${panel.resumen.alumnosEvaluados} alumnos evaluados` : "Sin evaluaciones registradas" }
+      ].map(t => <article className="docente-cifra" key={t.titulo}><div className="docente-cifra__portada"><img src={PORTADAS_MODULOS[t.foto].src} alt="" width="900" height="600" loading="lazy" /><span><t.Icono size={20} aria-hidden="true" /></span><div><h2>{t.titulo}</h2><strong>{t.valor}</strong></div></div>{t.ruta.startsWith("#") ? <a href={t.ruta}>{t.detalle}<ArrowRight size={16} /></a> : <Link to={t.ruta}>{t.detalle}<ArrowRight size={16} aria-hidden="true" /></Link>}</article>)}</section>
+      {panel.resumen.registrosInvalidos > 0 && <p className="docente-aviso" role="status">Hay {panel.resumen.registrosInvalidos} resultados que requieren revisión. Se excluyeron del promedio.</p>}
+      <div className="docente-doble">
+        <section className="experiencia-tarjeta"><div className="docente-seccion-titulo"><h2><Award size={20} aria-hidden="true" /> Mejores promedios</h2><Link to="/docente/calificaciones">Ver detalle <ArrowRight size={15} /></Link></div><p>Mejor intento por evaluación, en escala de 0 a 100.</p>{panel.top5.length ? <ol className="docente-ranking">{panel.top5.slice(0, 3).map((a, i) => <li key={a.alumno_id}><span>{String(i + 1).padStart(2, "0")}</span><div><strong>{a.nombre} {a.apellido}</strong><small>{a.evaluaciones} evaluaciones con resultado</small></div><b>{a.promedio.toFixed(1)}</b></li>)}</ol> : <p className="docente-vacio">Los promedios aparecerán cuando se registren resultados.</p>}</section>
+        <section className="experiencia-tarjeta"><div className="docente-seccion-titulo"><h2><Users size={20} aria-hidden="true" /> Avance del alumnado</h2><Link to="/docente/alumnos">Ver todos <ArrowRight size={15} /></Link></div><p>Contenidos completados en todos los cursos.</p><ul className="docente-avances">{panel.alumnos.slice(0, 6).map(a => <li key={a.alumno_id}><div><strong>{a.nombre} {a.apellido}</strong><span>{a.contenidos_completados} de {a.total_contenidos} contenidos</span></div><b>{a.progreso_general}%</b><progress max={100} value={a.progreso_general} aria-label={`Avance de ${a.nombre}`} /></li>)}</ul>{!panel.alumnos.length && <p className="docente-vacio">Aún no hay alumnos registrados.</p>}</section>
+      </div>
+      <section id="cursos-docente"><div className="docente-seccion-titulo"><div><p className="experiencia-etiqueta">Una ruta, muchas posibilidades</p><h2>Seguimiento por curso</h2></div><span>{panel.modulos.length} cursos</span></div><p className="docente-nota">El avance medio considera a los alumnos con actividad en el curso. Las calificaciones se consultan por separado.</p><div className="docente-cursos">{(todos ? panel.modulos : panel.modulos.slice(0, 4)).map(m => <article className="docente-curso" key={m.modulo_id}><div className="docente-curso__portada">{PORTADAS_MODULOS[m.modulo_id] && <img src={PORTADAS_MODULOS[m.modulo_id].src} alt="" width="900" height="600" loading="lazy" />}<span>{m.total_contenidos} contenidos</span><h3>{m.titulo}</h3></div><div className="docente-curso__detalle"><p>{m.total_alumnos} alumnos con actividad · {m.total_certificados} certificados</p>{m.historiales_revision > 0 && <p className="docente-aviso">{m.historiales_revision} historiales requieren revisión de contenidos pendientes.</p>}<div className="docente-linea"><span>Avance medio</span><strong>{m.progreso_promedio.toFixed(1)}%</strong></div><progress max={100} value={m.progreso_promedio} aria-label={`Avance medio en ${m.titulo}`} /><Link to={m.total_evaluaciones ? `/docente/calificaciones?modulo=${m.modulo_id}` : "/docente/alumnos"}>{m.total_evaluaciones ? "Consultar evaluaciones" : "Consultar alumnos"}<ArrowRight size={16} /></Link></div></article>)}</div>{panel.modulos.length > 4 && <button type="button" className="docente-boton docente-boton--secundario docente-mostrar" onClick={() => setTodos(v => !v)}>{todos ? "Mostrar menos cursos" : `Ver los ${panel.modulos.length} cursos`}</button>}</section>
+      <p className="experiencia-credito">Fotografías de Pexels. Fuentes en el <Link to="/contenidos">temario de cursos</Link>.</p>
+    </>}
+  </div>;
 }

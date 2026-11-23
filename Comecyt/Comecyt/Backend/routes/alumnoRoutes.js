@@ -11,7 +11,8 @@ import {
   reiniciarEvaluacionModulo,
   obtenerContenidosCompletados
 } from "../controllers/alumnoController.js";
-import { verifyToken } from "../middleware/auth.js";
+import { verifyToken, verifyAlumno } from "../middleware/auth.js";
+import { alumnoActual } from "../middleware/alumnoActual.js";
 import { consultarProgreso, guardarAvance, obtenerLeccion } from "../controllers/progresoController.js";
 
 import { consultarEvaluacionGuiada, enviarEvaluacionGuiada } from "../controllers/evaluacionGuiadaController.js";
@@ -20,6 +21,7 @@ const router = express.Router();
 
 // --- RUTA DE REGISTRO - NUEVOS ALUMNOS ---
 router.post("/registrar", registrarAlumno);
+router.use(verifyToken, verifyAlumno, alumnoActual);
 
 // --- RUTAS DE CONSULTA ---
 router.post("/progreso", verifyToken, consultarProgreso);

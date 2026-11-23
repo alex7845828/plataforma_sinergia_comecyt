@@ -1,7 +1,9 @@
+import { JWT_SECRET } from "../config/seguridad.js";
 import bcrypt from "bcryptjs";
 import dotenv from "dotenv";
 import jwt from "jsonwebtoken";
 import { pool } from "../config/database.js";
+import { ADMIN_USUARIO } from "../config/administrador.js";
 
 dotenv.config();
 
@@ -66,7 +68,7 @@ export const loginUser = async (req, res) => {
 
     const token = jwt.sign(
       { id: user.id, role: user.rol, correo: user.correo },
-      process.env.JWT_SECRET || "secreto_temporal",
+      JWT_SECRET,
       { expiresIn: "24h" }
     );
 
@@ -123,7 +125,7 @@ export const loginDocente = async (req, res) => {
 
     const token = jwt.sign(
       { id: docente.docente_id, role: "docente", correo: docente.correo },
-      process.env.JWT_SECRET || "secreto_temporal",
+      JWT_SECRET,
       { expiresIn: "24h" }
     );
 
@@ -157,6 +159,7 @@ export const loginDocente = async (req, res) => {
 // ===== REGISTRO - CON PROGRESO AUTOMÁTICO =====
 export const registro = async (req, res) => {
   const { nombre, apellido, correo, contraseña, rol } = req.body;
+  if (rol === 'admin') return res.status(403).json({ error: 'El registro de administradores está deshabilitado.' });
   console.log(`\n🚀 [REGISTRO AUTH] INICIO para: ${correo}, rol: ${rol || 'alumno'}`);
 
   if (!nombre || !apellido || !correo || !contraseña) {
@@ -241,7 +244,8 @@ export const getAdminData = async (req, res) => {
 export const updateAdminData = async (req, res) => {
   try {
     const userId = req.user.id;
-    const { nombre, apellido, correo } = req.body;
+    const { nombre, apellido } = req.body;
+    const correo = ADMIN_USUARIO;
 
     if (!nombre || !apellido || !correo) {
       return res.status(400).json({ error: "Nombre, apellido y correo son obligatorios" });

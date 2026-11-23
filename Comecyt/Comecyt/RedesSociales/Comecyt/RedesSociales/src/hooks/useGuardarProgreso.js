@@ -1,50 +1,29 @@
-// hooks/useGuardarProgreso.js
-import { useState } from 'react';
-import { useAuth } from '../context/AuthContext';
+import { useRef, useState } from 'react';
+import { useAuth } from '../context/auth';
 import { toast } from 'react-hot-toast';
 
-// ✅ HOOK PRINCIPAL - El que usas en ModuloDinamico.jsx
 export const useGuardarProgreso = (numContenido, moduloId) => {
-    const [cargandoProgreso, setCargandoProgreso] = useState(false);
-    const { api, user } = useAuth(); // ✅ Usa api y user del context
-
-    // Marcar contenido como COMPLETADO en BD
-    const completarContenido = async () => {
-        if (!user?.correo) {
-            console.warn("⚠ No hay usuario logueado");
-            toast.error("Debes iniciar sesión");
-            return false;
-        }
-
-        setCargandoProgreso(true);
-        console.log('💾 Guardando progreso:', { moduloId, numContenido, correo: user.correo });
-
-        try {
-            // ✅ Usa la instancia api que ya trae baseURL + token
-            const res = await api.post('/api/alumno/progreso/actualizar', {
-                correo: user.correo,
-                modulo_id: moduloId,
-                contenido_id: numContenido,
-            });
-
-            console.log('✅ Contenido completado en BD:', res.data.progreso_actual);
-            toast.success('¡Progreso guardado!');
-            return true;
-        } catch (err) {
-            console.error("❌ Error al completar contenido:", err.response?.data || err);
-            toast.error(err.response?.data?.error || 'Error al guardar progreso');
-            return false;
-        } finally {
-            setCargandoProgreso(false);
-        }
-    };
-
-    return {
-        cargandoProgreso,
-        completarContenido
-    };
+  const { api } = useAuth();
+  const [cargandoProgreso, setCargandoProgreso] = useState(false);
+  const [estadoGuardado, setEstadoGuardado] = useState('pendiente');
+  const [errorGuardado, setErrorGuardado] = useState('');
+  const pendiente = useRef(null);
+  const completarContenido = () => {
+    if (pendiente.current) return pendiente.current;
+    setCargandoProgreso(true); setEstadoGuardado('guardando'); setErrorGuardado('');
+    pendiente.current = api.post('/api/alumno/progreso/actualizar', { modulo_id: moduloId, contenido_id: numContenido }).then(({data}) => {
+      if (!data.success) throw new Error('El servidor no confirmó el avance.');
+      setEstadoGuardado(data.guardado === false ? 'vista-previa' : 'guardado');
+      if (data.guardado !== false) toast.success('Progreso guardado');
+      return true;
+    }).catch(error => {
+      const mensaje = error.response?.data?.error || 'No se guardó el avance. Puedes reintentar.';
+      setErrorGuardado(mensaje); setEstadoGuardado('error'); toast.error(mensaje); return false;
+    }).finally(() => { pendiente.current = null; setCargandoProgreso(false); });
+    return pendiente.current;
+  };
+  return { cargandoProgreso, completarContenido, estadoGuardado, errorGuardado };
 };
-
 
 // ✅ HOOK SECUNDARIO - Para Inicio.jsx y temario
 export const useCourseProgress = () => {
@@ -82,10 +61,11 @@ export const useCourseProgress = () => {
 
             // Marcar en estado local solo los que la BD dice que están completos
             const completados = {};
-            for (let i = 1; i <= (modulo?.progreso_actual || 0); i++) {
-                completados[`m${moduloId}_c${i}`] = true;
+            for (const item of res.data.contenidosCompletados ?? []) {
+              if (item.modulo_id === moduloId) completados[`m${moduloId}_c${item.contenido_id}`] = true;
             }
-            setProgress(prev => ({ ...prev, ...completados }));
+            setModoLibre(res.data.modulos_vista_previa?.includes(moduloId) ?? false);
+            setProgress(prev => ({ ...Object.fromEntries(Object.entries(prev).filter(([key]) => !key.startsWith(`m${moduloId}_`))), ...completados }));
 
             return modulo;
         } catch (err) {

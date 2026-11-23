@@ -1,0 +1,29 @@
+.experiencia-alumno { box-sizing:border-box; width:100%; max-width:1440px; margin:auto; padding:clamp(16px,3vw,36px); color:#18312a; background:linear-gradient(135deg,#f5f7f6,#f5f3fb); }
+.experiencia-alumno *, .experiencia-alumno *::before, .experiencia-alumno *::after { box-sizing:border-box; }
+.experiencia-alumno :is(h1,h2,h3,p) { margin:0; }
+.experiencia-alumno p { line-height:1.65; }
+.experiencia-portada { position:relative; isolation:isolate; overflow:hidden; padding:clamp(24px,4vw,48px); border:1px solid #234e3f; border-radius:20px; background:#133d32; color:white; }
+.experiencia-portada__imagen { position:absolute; inset:0; width:100%; height:100%; z-index:-2; object-fit:cover; }
+.experiencia-portada::after { content:''; position:absolute; inset:0; z-index:-1; background:linear-gradient(90deg,#102f28f5 0%,#102f28e8 35%,#102f2890 70%,#102f2840 100%); }
+.experiencia-alumno .experiencia-etiqueta { display:flex; align-items:center; gap:8px; color:#195744; font-size:.76rem; font-weight:700; letter-spacing:.04em; margin-bottom:10px; }
+.experiencia-portada .experiencia-etiqueta { color:#d8edb4; }
+.experiencia-portada h1 { font-size:clamp(1.8rem,3.3vw,2.8rem); line-height:1.15; letter-spacing:-.035em; overflow-wrap:anywhere; color:white; }
+.experiencia-portada__texto { max-width:640px; }
+.experiencia-portada__texto > p:not(.experiencia-etiqueta) { max-width:560px; margin-top:18px; color:#e4eee7; font-size:.95rem; }
+.experiencia-boton { display:inline-flex; align-items:center; justify-content:center; gap:9px; min-height:44px; padding:11px 17px; border:1px solid #195744; border-radius:9px; background:#195744; color:white; text-decoration:none; font:inherit; font-size:.85rem; font-weight:650; cursor:pointer; transition:background .2s; }
+.experiencia-boton:hover { background:#103f30; }
+.experiencia-boton--claro { background:#d8edb4; color:#133d32; border-color:#d8edb4; }
+.experiencia-boton--claro:hover { background:#e7f4d1; }
+.experiencia-portada__texto .experiencia-boton { margin-top:24px; }
+.experiencia-tarjeta { display:grid; align-content:start; gap:14px; min-width:0; padding:clamp(20px,2.5vw,30px); border:1px solid #dce5df; border-radius:18px; background:white; box-shadow:0 5px 22px #173b3209; }
+.experiencia-tarjeta h3 { font-size:1.2rem; line-height:1.3; letter-spacing:-.02em; }
+.experiencia-tarjeta p { font-size:.9rem; color:#50675c; }
+.experiencia-icono { display:inline-grid; place-items:center; flex-shrink:0; width:46px; height:46px; border-radius:12px; background:#eaf2ec; color:#195744; }
+.experiencia-seccion { margin-bottom:22px; }
+.experiencia-seccion h2 { font-size:clamp(1.4rem,2.3vw,1.9rem); line-height:1.25; letter-spacing:-.03em; }
+.experiencia-seccion > p:last-child { margin-top:9px; color:#50675c; font-size:.92rem; }
+.experiencia-alumno .experiencia-credito { font-size:.73rem; color:#50675c; margin-top:20px; }
+.experiencia-credito a { color:#195744; }
+.experiencia-alumno :is(button,a,input,select,summary):focus-visible { outline:3px solid #a68d42; outline-offset:3px; }
+@media(max-width:600px) { .experiencia-portada { border-radius:16px; } }
+@media(prefers-reduced-motion:reduce) { .experiencia-alumno * { transition:none; } }

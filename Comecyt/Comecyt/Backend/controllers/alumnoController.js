@@ -91,7 +91,7 @@ export const registrarAlumno = async (req, res) => {
 
 export const obtenerDatosAlumno = async (req, res) => {
   try {
-    const { correo } = req.body;
+    const correo = req.alumno.correo;
     const [rows] = await pool.query("SELECT alumno_id, nombre, apellido, correo FROM ALUMNO WHERE correo =?", [correo]);
     if (!rows.length) return res.status(404).json({ error: "Alumno no encontrado" });
     res.json({ alumno: rows[0] });
@@ -103,7 +103,9 @@ export const obtenerDatosAlumno = async (req, res) => {
 
 export const actualizarDatosAlumno = async (req, res) => {
   try {
-    const { alumno_id, nombre, apellido } = req.body;
+    const { nombre, apellido } = req.body;
+    const alumno_id = req.alumno.alumno_id;
+    if (typeof nombre !== "string" || !nombre.trim() || typeof apellido !== "string") return res.status(400).json({ error: "Indica nombre y apellidos válidos." });
     await pool.query("UPDATE ALUMNO SET nombre =?, apellido =? WHERE alumno_id =?", [nombre, apellido, alumno_id]);
     res.status(200).json({ mensaje: "Perfil actualizado correctamente" });
   } catch (err) {
@@ -113,18 +115,14 @@ export const actualizarDatosAlumno = async (req, res) => {
 };
 
 export const cambiarPasswordAlumno = async (req, res) => {
-  try {
-    const { alumno_id, nueva_contrasena } = req.body;
-    if (!nueva_contrasena || nueva_contrasena.length < 6) {
-      return res.status(400).json({ error: "La contraseña debe tener mínimo 6 caracteres" });
-    }
-    const hashed = await bcrypt.hash(nueva_contrasena, 10);
-    await pool.query("UPDATE ALUMNO SET contraseña =? WHERE alumno_id =?", [hashed, alumno_id]);
-    res.json({ mensaje: "Contraseña actualizada" });
-  } catch (err) {
-    console.error("❌ Error password:", err);
-    res.status(500).json({ error: "Error password" });
-  }
+  const { password_actual, nueva_contrasena } = req.body;
+  if (typeof password_actual !== 'string' || typeof nueva_contrasena !== 'string' || nueva_contrasena.length < 6) return res.status(400).json({ error: 'Confirma tu contraseña actual y utiliza al menos 6 caracteres para la nueva.' });
+  const [[alumno]] = await pool.query('SELECT contraseña FROM ALUMNO WHERE alumno_id = ?', [req.alumno.alumno_id]);
+  if (!await bcrypt.compare(password_actual, alumno.contraseña)) return res.status(401).json({ error: 'La contraseña actual es incorrecta.' });
+  const hash = await bcrypt.hash(nueva_contrasena, 12);
+  const [resultado] = await pool.query('UPDATE ALUMNO SET contraseña = ? WHERE alumno_id = ? AND contraseña = ?', [hash, req.alumno.alumno_id, alumno.contraseña]);
+  if (!resultado.affectedRows) return res.status(409).json({ error: 'Tu cuenta cambió durante la operación. Intenta nuevamente.' });
+  return res.json({ mensaje: 'Contraseña actualizada' });
 };
 
 // ===== CERTIFICADOS =====
@@ -147,110 +145,11 @@ export const obtenerCertificadosAlumno = async (req, res) => {
 };
 
 // ===== EVALUACIÓN =====
-export const obtenerIntentosEvaluacion = async (req, res) => {
-  try {
-    const { correo } = req.user;
-    const { evaluacion_id } = req.body;
-    const [alumno] = await pool.query("SELECT alumno_id FROM ALUMNO WHERE correo =?", [correo]);
-    if (!alumno.length) return res.status(404).json({ error: "Alumno no encontrado" });
+export const obtenerIntentosEvaluacion = (req, res) => res.status(410).json({ error: 'Esta ruta fue sustituida por evaluaciones calificadas en el servidor. El historial se conserva.' });
 
-    const [rows] = await pool.query(
-      "SELECT puntaje FROM RESULTADO WHERE alumno_id =? AND evaluacion_id =?",
-      [alumno[0].alumno_id, evaluacion_id]
-    );
+export const guardarResultadoEvaluacion = (req, res) => res.status(410).json({ error: 'Esta ruta fue sustituida por evaluaciones calificadas en el servidor. El historial se conserva.' });
 
-    const intentos = rows.length;
-    const max_puntaje = rows.length > 0 ? Math.max(...rows.map(r => r.puntaje)) : 0;
-    const [[evaluacion]] = await pool.query(
-      "SELECT puntaje, modulo_id FROM EVALUACION WHERE evaluacion_id = ? AND modulo_id NOT IN (?)", [evaluacion_id, modulosEvaluadosEnServidor]
-    );
-    if (!evaluacion) return res.status(404).json({ error: "Evaluación no encontrada" });
-    const aprobado = max_puntaje * 100 / evaluacion.puntaje >= MINIMO_EVALUACION_CLASICA;
-
-    res.json({ intentos, max_puntaje, aprobado });
-  } catch (err) {
-    console.error("❌ Error intentos:", err);
-    res.status(500).json({ error: "Error al obtener intentos" });
-  }
-};
-
-export const guardarResultadoEvaluacion = async (req, res) => {
-  const { correo } = req.user;
-  const { evaluacion_id, puntaje } = req.body;
-  console.log(`📥 [EVAL] Guardando: correo=${correo}, eval=${evaluacion_id}, puntaje=${puntaje}`);
-
-  try {
-    const [alumno] = await pool.query("SELECT alumno_id FROM ALUMNO WHERE correo =?", [correo]);
-    if (!alumno.length) {
-      return res.status(404).json({ error: "Alumno no encontrado" });
-    }
-
-    const alumno_id = alumno[0].alumno_id;
-    const [[evaluacion]] = await pool.query(
-      "SELECT puntaje, modulo_id FROM EVALUACION WHERE evaluacion_id = ? AND modulo_id NOT IN (?)", [evaluacion_id, modulosEvaluadosEnServidor]
-    );
-    if (!evaluacion) return res.status(404).json({ error: "Evaluación no encontrada" });
-    if (!Number.isInteger(puntaje) || puntaje < 0 || puntaje > evaluacion.puntaje) {
-      return res.status(400).json({ error: "Puntaje fuera de rango" });
-    }
-    const aprobado = puntaje * 100 / evaluacion.puntaje >= MINIMO_EVALUACION_CLASICA;
-    if (modulosVistaPrevia(req).includes(evaluacion.modulo_id)) {
-      return res.json({ mensaje: "Resultado de vista previa", intentos: 1, max_puntaje: puntaje, aprobado });
-    }
-
-    await pool.query(
-      "INSERT INTO RESULTADO (evaluacion_id, alumno_id, puntaje, fecha) VALUES (?, ?, ?, NOW())",
-      [evaluacion_id, alumno_id, puntaje]
-    );
-
-    const [rows] = await pool.query(
-      "SELECT puntaje FROM RESULTADO WHERE alumno_id =? AND evaluacion_id =?",
-      [alumno_id, evaluacion_id]
-    );
-
-    const intentos = rows.length || 1;
-    const max_puntaje = rows.length > 0 ? Math.max(...rows.map(r => r.puntaje)) : puntaje;
-
-    res.json({
-      mensaje: "Resultado guardado",
-      intentos,
-      max_puntaje,
-      aprobado
-    });
-
-  } catch (err) {
-    console.error("❌ Error crítico en guardarResultadoEvaluacion:", err);
-    res.status(500).json({
-      error: "Error al guardar resultado",
-      intentos: 0,
-      max_puntaje: 0,
-      aprobado: false
-    });
-  }
-};
-
-export const reiniciarEvaluacionModulo = async (req, res) => {
-  try {
-    const { correo } = req.user;
-    const { evaluacion_id } = req.body;
-    const [alumno] = await pool.query("SELECT alumno_id FROM ALUMNO WHERE correo =?", [correo]);
-    if (!alumno.length) return res.status(404).json({ error: "Alumno no encontrado" });
-
-    const [[evaluacion]] = await pool.query(
-      "SELECT evaluacion_id, modulo_id FROM EVALUACION WHERE evaluacion_id = ? AND modulo_id NOT IN (?)", [evaluacion_id, modulosEvaluadosEnServidor]
-    );
-    if (!evaluacion) return res.status(404).json({ error: "Evaluación no encontrada" });
-    if (modulosVistaPrevia(req).includes(evaluacion.modulo_id)) {
-      return res.json({ message: "Vista previa reiniciada" });
-    }
-    await pool.query("DELETE FROM RESULTADO WHERE alumno_id =? AND evaluacion_id =?", [alumno[0].alumno_id, evaluacion_id]);
-    console.log(`🔄 [EVAL] Evaluación reiniciada para ${correo}`);
-    res.json({ message: "Reiniciado con éxito" });
-  } catch (err) {
-    console.error("❌ Error reiniciar:", err);
-    res.status(500).json({ error: "Error al reiniciar evaluación" });
-  }
-};
+export const reiniciarEvaluacionModulo = (req, res) => res.status(410).json({ error: 'Esta ruta fue sustituida por evaluaciones calificadas en el servidor. El historial se conserva.' });
 
 export const obtenerContenidosCompletados = async (req, res) => {
   try {

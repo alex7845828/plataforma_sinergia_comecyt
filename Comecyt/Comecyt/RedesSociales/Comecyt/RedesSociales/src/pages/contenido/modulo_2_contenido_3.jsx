@@ -1,7 +1,7 @@
 // src/pages/contenido/modulo_2_contenido_3.jsx
 import { useState, useEffect } from "react";
 import { useNavigate } from "react-router-dom";
-import axios from "axios";
+import axios from "../../context/api";
 import "../../Css/modulo_2_contenido_3.css";
 
 // import gruposImg from "../../assets/Grupos_fb.png"; // QUITADO - rompe el build

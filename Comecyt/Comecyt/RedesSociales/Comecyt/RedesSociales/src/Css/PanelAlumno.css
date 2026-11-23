@@ -280,3 +280,10 @@ img.panel-alumno__avatar {
 .panel-alumno { grid-template-columns: minmax(0, 1fr); }
 .panel-alumno__formulario { grid-template-columns: minmax(0, 1fr); }
 .panel-alumno__formulario :is(input, select) { min-width: 0; width: 100%; font-size: 16px; }
+.estado-curso:empty, .estado-curso__etiquetas:empty { display:none; }
+.estado-curso__etiquetas { display:flex; flex-wrap:wrap; gap:6px; }
+.estado-curso__etiquetas > span { display:inline-flex; align-items:center; gap:5px; padding:5px 8px; border-radius:7px; background:#eaf2ec; color:#195744; font-size:.7rem; }
+.estado-curso .estado-curso__revision { display:flex; align-items:flex-start; gap:7px; padding:10px; margin:8px 0 0; border:1px solid #e0c896; border-radius:8px; color:#745922; background:#fff8e8; font-size:.74rem; line-height:1.5; }
+.estado-curso__revision svg { flex-shrink:0; margin-top:2px; }
+.inicio-modulos .modulos-controles select { max-width:190px; min-height:44px; padding:8px 10px; border:1px solid #d5dedb; border-radius:10px; color:#195744; background:#fff; font:inherit; font-size:.8rem; }
+@media(max-width:620px) { .inicio-modulos .modulos-controles { flex-wrap:wrap; } .inicio-modulos .modulos-busqueda { flex-basis:100%; } }

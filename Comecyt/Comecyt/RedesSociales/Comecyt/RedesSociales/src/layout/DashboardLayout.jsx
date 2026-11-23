@@ -1,19 +1,20 @@
+import CabeceraPanel from "../Components/common/CabeceraPanel";
 // src/layout/DashboardLayout.jsx
 import { useEffect, useState } from "react";
 import { Outlet, Link, useNavigate, useParams } from "react-router-dom";
 import axios from "axios";
-import { House, FileText, BookOpen, UserRound, ChartNoAxesColumn, Users, Presentation, MessageCircle, LogOut } from "lucide-react";
-import { useAuth } from "../context/AuthContext";
+import { House, FileText, BookOpen, UserRound, ChartNoAxesColumn, Users, Presentation } from "lucide-react";
+import { useAuth } from "../context/auth";
 import "../Css/DashboardLayout.css";
 
 const API_URL = import.meta.env.VITE_API_URL || "";
 
 function DashboardLayout() {
   const navigate = useNavigate();
-  const { logout } = useAuth();
+  const { user, role } = useAuth();
   const { id } = useParams();
-  const correo = localStorage.getItem("correo") || "Usuario";
-  const rol = localStorage.getItem("rol") || "alumno"; // ✅ AGREGADO: leer rol
+  const correo = user?.correo || "Usuario";
+  const rol = role || "alumno";
 
   // Estado para validar el progreso en silencio (sin cambiar el diseño)
   const [progreso, setProgreso] = useState(0);
@@ -41,29 +42,10 @@ function DashboardLayout() {
     obtenerProgreso();
   }, [correo, id, rol, navigate]);
 
-  const handleLogout = () => {
-    logout();
-    navigate("/");
-  };
 
   return (
     <div className="dashboard-layout">
-      {/* HEADER - Manteniendo tu estilo de ayuda WhatsApp */}
-      <header className="dashboard-header">
-        <a
-          href="https://wa.me/527121265349"
-          target="_blank"
-          rel="noopener noreferrer"
-          className="whatsapp-link"
-        >
-          <MessageCircle size={18} aria-hidden="true" /> Ayuda WhatsApp
-        </a>
-
-        <div className="header-right">
-          <span className="user-email">{correo} {rol === 'admin' && '(Admin)'}</span>
-          <button type="button" className="dashboard-logout" onClick={handleLogout} aria-label="Cerrar sesión"><LogOut size={20} aria-hidden="true" /></button>
-        </div>
-      </header>
+      <CabeceraPanel />
 
       <div className="dashboard-body">
         {/* SIDEBAR - Ahora muestra menú según rol */}
@@ -121,17 +103,7 @@ function DashboardLayout() {
             )}
           </nav>
 
-          <div className="sidebar-whatsapp">
-            <a
-              href="https://wa.me/527121265349"
-              target="_blank"
-              rel="noopener noreferrer"
-              className="whatsapp-btn"
-            >
-              <MessageCircle size={18} aria-hidden="true" /> Ayuda WhatsApp<br />
-              <small>+52 712 126 5349</small>
-            </a>
-          </div>
+
         </aside>
 
         {/* CONTENIDO PRINCIPAL */}

@@ -4,7 +4,7 @@ import {
   ArrowLeft, ArrowRight, CircleAlert, CircleCheck,
   GraduationCap, LifeBuoy, MessageCircle, Presentation, ShieldCheck
 } from "lucide-react";
-import { useAuth } from "../context/AuthContext";
+import { useAuth } from "../context/auth";
 import CampoClave from "../Components/common/CampoClave";
 import MarcoAcceso from "../Components/common/MarcoAcceso";
 
@@ -19,7 +19,7 @@ export default function Acceso() {
   const navigate = useNavigate();
   const { state } = useLocation();
   const encabezado = useRef(null);
-  const [perfil, setPerfil] = useState(() => perfiles.find(item => item.id === state?.registro));
+  const [perfil, setPerfil] = useState(() => perfiles.find(item => item.id === (state?.perfil || state?.registro)));
   const [cargando, setCargando] = useState(false);
   const [error, setError] = useState("");
   const esAdmin = perfil?.id === "admin";
@@ -48,7 +48,7 @@ export default function Acceso() {
     setError("");
     setCargando(true);
     try {
-      const resultado = await login(usuario, contraseña);
+      const resultado = await login(usuario, contraseña, perfil.id);
       if (!resultado.success) {
         setError(resultado.error || "No pudimos iniciar sesión. Intenta de nuevo.");
         return;
@@ -83,7 +83,7 @@ export default function Acceso() {
           <button className="acceso-agora__enviar" type="submit" disabled={cargando}>
             {cargando ? "Iniciando sesión…" : "Iniciar sesión"} <ArrowRight size={19} aria-hidden="true" />
           </button>
-          <Link className="acceso-agora__registro" to={`/registro?rol=${perfil.id}`}>Crear una cuenta</Link>
+          {!esAdmin && <Link className="acceso-agora__registro" to={`/registro?rol=${perfil.id}`}>Crear una cuenta</Link>}
         </form>
       ) : (
         <div className="acceso-agora__perfiles">

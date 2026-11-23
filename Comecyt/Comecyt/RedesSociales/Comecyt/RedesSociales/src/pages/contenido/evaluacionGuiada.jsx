@@ -1,117 +1,53 @@
-import { useEffect, useState } from "react";
-import { useAuth } from "../../context/AuthContext";
+import { useEffect, useRef, useState } from "react";
+import { useAuth } from "../../context/auth";
 import ApoyoAprendizaje from "../../Components/ApoyoAprendizaje";
 import "../../Css/LeccionesGuiadas.css";
 
 export default function EvaluacionGuiada({ moduloId, numeroModulo, tituloModulo, onComplete, vistaPrevia }) {
-  const endpoint = `/api/alumno/modulo/${moduloId}/evaluacion`;
   const { api } = useAuth();
+  const endpoint = `/api/alumno/modulo/${moduloId}/evaluacion`;
   const [examen, setExamen] = useState(null);
   const [respuestas, setRespuestas] = useState({});
   const [resultado, setResultado] = useState(null);
   const [ocupado, setOcupado] = useState(false);
   const [completada, setCompletada] = useState(false);
   const [error, setError] = useState("");
-
+  const [intentoCarga, setIntentoCarga] = useState(0);
+  const solicitud = useRef(null);
+  const enviando = useRef(false);
   useEffect(() => {
     const controller = new AbortController();
+    setError("");
     api.get(endpoint, { signal: controller.signal }).then(({ data }) => {
       setExamen(data);
-      if (data.puntaje !== null) setResultado({ puntaje: data.puntaje, aprobado: data.aprobado });
-    }).catch(err => {
-      if (!controller.signal.aborted) setError(err.response?.data?.error || "No se pudo cargar la evaluación.");
-    });
+      if (data.puntaje !== null) setResultado({ puntaje: data.puntaje, aprobado: data.aprobado, intentos: data.intentos });
+    }).catch(error => { if (!controller.signal.aborted) setError(error.response?.data?.error || "No pudimos consultar la evaluación. Intenta nuevamente."); });
     return () => controller.abort();
-  }, [api, endpoint]);
-
-  async function enviar(event) {
-    event.preventDefault();
-    if (ocupado) return;
-    setOcupado(true);
-    setError("");
+  }, [api, endpoint, intentoCarga]);
+  async function enviar(e) {
+    e.preventDefault(); if (enviando.current) return;
+    enviando.current = true; setOcupado(true); setError("");
+    if (!solicitud.current) solicitud.current = crypto.randomUUID();
     try {
-      const opciones = examen.preguntas.map((_, index) => respuestas[index]);
-      const { data } = await api.post(endpoint, { respuestas: opciones });
+      const opciones = examen.preguntas.map((_, i) => respuestas[i]);
+      const { data } = await api.post(endpoint, { respuestas: opciones, solicitud_id: solicitud.current });
       setResultado(data);
+      setExamen(prev => ({ ...prev, intentos: data.intentos }));
       if (data.aprobado && !vistaPrevia) setCompletada(await onComplete());
-    } catch (err) {
-      setError(err.response?.data?.error || "No se pudo guardar el intento. Puedes enviarlo de nuevo.");
-    } finally {
-      setOcupado(false);
-    }
+    } catch (error) { if (Number.isInteger(error.response?.data?.intentos)) setExamen(prev => ({ ...prev, intentos: error.response.data.intentos, max_intentos: error.response.data.max_intentos })); setError(error.response?.data?.error || "No se confirmó el guardado. Reintenta con las mismas respuestas; el envío no se contará dos veces."); }
+    finally { enviando.current = false; setOcupado(false); }
   }
-
   async function completar() {
-    setOcupado(true);
-    try {
-      setCompletada(await onComplete());
-    } finally {
-      setOcupado(false);
-    }
+    if (enviando.current) return;
+    enviando.current = true; setOcupado(true);
+    try { setCompletada(await onComplete()); }
+    finally { enviando.current = false; setOcupado(false); }
   }
-
-  return (
-    <article className="leccion-guiada">
-      <header className="leccion-guiada__cabecera">
-        <p>Módulo {numeroModulo} · {tituloModulo}</p>
-        <h1>{moduloId >= 6 ? tituloModulo : 'Evaluación final'}</h1>
-        {moduloId >= 6 && <h2>Evaluación final · 15 preguntas</h2>}
-      </header>
-
-      {moduloId >= 6 && <ApoyoAprendizaje moduloId={moduloId} evaluacion mostrarVideo={false} />}
-
-      <div className="leccion-guiada__contenido">
-        <section className="leccion-guiada__tarjeta">
-          <h2>Instrucciones</h2>
-          <div className="leccion-guiada__cuerpo">
-            {examen && <p>Contesta los {examen.preguntas.length} reactivos. Necesitas {examen.minimo} de 100 puntos para aprobar.</p>}
-            {moduloId >= 6 && examen?.preguntas.length === 15 && <p>Son tres preguntas por cada lección. Todos los reactivos tienen el mismo valor; con 12 respuestas correctas alcanzas 80 puntos. Contesta todas antes de enviar.</p>}
-            {error && <p className="leccion-guiada__feedback leccion-guiada__feedback--revisar" role="alert">{error}</p>}
-            {!examen && !error && <p role="status">Cargando evaluación…</p>}
-          </div>
-        </section>
-
-        {examen && resultado && (
-          <section className="leccion-guiada__tarjeta">
-            <h2>Resultado</h2>
-            <div className="leccion-guiada__cuerpo">
-              <p role="status" className={`leccion-guiada__feedback${resultado.aprobado ? "" : " leccion-guiada__feedback--revisar"}`}>
-                Obtuviste {resultado.puntaje} de 100. {resultado.aprobado ? "Aprobaste la evaluación." : "Repasa las lecciones y vuelve a intentarlo."}
-              </p>
-              {resultado.aprobado && vistaPrevia ? (
-                <p>Evaluación de práctica. Vuelve al modo de acreditación desde Inicio para obtener la constancia.</p>
-              ) : resultado.aprobado ? (
-                <button className="leccion-guiada__boton" onClick={completar} disabled={ocupado || completada}>
-                  {completada ? "Módulo completado" : ocupado ? "Guardando…" : "Completar módulo"}
-                </button>
-              ) : <button className="leccion-guiada__boton" onClick={() => { setRespuestas({}); setResultado(null); }}>Intentar de nuevo</button>}
-            </div>
-          </section>
-        )}
-
-        {examen && !resultado && (
-          <section className="leccion-guiada__tarjeta">
-            <h2>Cuestionario</h2>
-            <form className="leccion-guiada__cuerpo" onSubmit={enviar}>
-              {examen.preguntas.map(({ enunciado, opciones }, index) => (
-                <fieldset className="leccion-guiada__pregunta" key={enunciado} disabled={ocupado}>
-                  <legend>{index + 1}. {enunciado}</legend>
-                  {opciones.map((opcion, opcionIndex) => (
-                    <label className="leccion-guiada__opcion" key={opcion}>
-                      <input type="radio" name={`pregunta-${index}`} checked={respuestas[index] === opcionIndex} onChange={() => setRespuestas(prev => ({ ...prev, [index]: opcionIndex }))} />
-                      {opcion}
-                    </label>
-                  ))}
-                </fieldset>
-              ))}
-              <p className="leccion-guiada__contador">{Object.keys(respuestas).length} de {examen.preguntas.length} contestadas</p>
-              <button className="leccion-guiada__boton" disabled={ocupado || Object.keys(respuestas).length !== examen.preguntas.length}>
-                {ocupado ? "Calificando…" : "Finalizar evaluación"}
-              </button>
-            </form>
-          </section>
-        )}
-      </div>
-    </article>
-  );
+  const agotados = examen?.max_intentos && examen.intentos >= examen.max_intentos;
+  return <article className="leccion-guiada"><header className="leccion-guiada__cabecera"><p>Módulo {numeroModulo} · {tituloModulo}</p><h1>Evaluación final</h1></header>
+    {moduloId >= 6 && <ApoyoAprendizaje moduloId={moduloId} evaluacion mostrarVideo={false} />}
+    <div className="leccion-guiada__contenido"><section className="leccion-guiada__tarjeta"><h2>Instrucciones</h2><div className="leccion-guiada__cuerpo">{examen && <><p>Responde los {examen.preguntas.length} reactivos. Para aprobar necesitas al menos {examen.minimo}%.</p><p>Escala: {examen.puntaje_maximo} puntos. {examen.max_intentos ? `Intentos registrados: ${examen.intentos} de ${examen.max_intentos}.` : "Puedes repetir la evaluación para mejorar tu resultado."}</p></>}{error && <p role="alert" className="leccion-guiada__feedback leccion-guiada__feedback--revisar">{error}</p>}{!examen && (error ? <button className="leccion-guiada__boton" onClick={() => setIntentoCarga(i => i + 1)}>Reintentar consulta</button> : <p role="status">Cargando evaluación…</p>)}</div></section>
+    {examen && resultado && <section className="leccion-guiada__tarjeta"><h2>Resultado registrado{vistaPrevia ? " en práctica" : ""}</h2><div className="leccion-guiada__cuerpo"><p role="status">Obtuviste {resultado.puntaje} de {examen.puntaje_maximo} puntos ({Math.round(resultado.puntaje * 100 / examen.puntaje_maximo)}%). {resultado.aprobado ? "Evaluación aprobada." : "Repasa los contenidos antes de volver a intentar."}</p>{resultado.aprobado && vistaPrevia ? <p>Esta práctica no acredita el curso ni modifica tu avance.</p> : resultado.aprobado ? <button className="leccion-guiada__boton" onClick={completar} disabled={ocupado || completada}>{completada ? "Avance guardado" : ocupado ? "Confirmando…" : "Confirmar avance del módulo"}</button> : agotados ? <p>Agotaste tus intentos. Solicita revisión a tu docente. Tus resultados se conservan.</p> : <button className="leccion-guiada__boton" onClick={() => { solicitud.current = null; setRespuestas({}); setResultado(null); setError(""); }}>Intentar de nuevo</button>}</div></section>}
+    {examen && !resultado && <section className="leccion-guiada__tarjeta"><h2>Cuestionario</h2><form className="leccion-guiada__cuerpo" onSubmit={enviar}>{examen.preguntas.map(({ enunciado, opciones }, i) => <fieldset className="leccion-guiada__pregunta" key={i} disabled={ocupado || agotados}><legend>{i + 1}. {enunciado}</legend>{opciones.map((opcion, j) => <label className="leccion-guiada__opcion" key={j}><input type="radio" name={`pregunta-${i}`} checked={respuestas[i] === j} onChange={() => { solicitud.current = null; setRespuestas(prev => ({ ...prev, [i]: j })); }} />{opcion}</label>)}</fieldset>)}<p>{Object.keys(respuestas).length} de {examen.preguntas.length} contestadas</p>{agotados ? <p>El límite de intentos requiere revisión del docente.</p> : <button className="leccion-guiada__boton" disabled={ocupado || Object.keys(respuestas).length !== examen.preguntas.length}>{ocupado ? "Guardando evaluación…" : error ? "Reintentar envío" : "Finalizar evaluación"}</button>}</form></section>}
+    </div></article>;
 }

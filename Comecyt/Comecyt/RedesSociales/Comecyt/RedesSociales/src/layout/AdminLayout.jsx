@@ -2,18 +2,18 @@ import { Outlet } from "react-router-dom";
 import AdminTopbar from "../Components/AdminTopbar.jsx";
 import AdminSidebar from "../Components/AdminSidebar.jsx";
 import "../Css/AdminLayout.css";
+import "../Css/ExperienciaAlumno.css";
 
 function AdminLayout() {
-  const nombre = localStorage.getItem("correo") || "Administrador";
 
   return (
     <div className="admin-layout">
-      <AdminTopbar nombre={nombre} />
+      <AdminTopbar />
 
       <div className="admin-body">
         <AdminSidebar />
 
-        <main className="admin-content">
+        <main className="admin-content experiencia-alumno">
           <Outlet />
         </main>
       </div>

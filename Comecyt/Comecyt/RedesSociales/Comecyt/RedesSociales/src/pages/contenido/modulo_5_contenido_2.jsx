@@ -1,7 +1,7 @@
 // src/pages/contenido/modulo_5_contenido_2.jsx
 import React, { useState, useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
-import axios from "axios";
+import axios from "../../context/api";
 import { Clock, FileText, Trophy, XCircle, CheckCircle } from "lucide-react";
 import confetti from "canvas-confetti";
 import '@/Css/modulo_5_contenido_2.css';
@@ -91,12 +91,10 @@ const Modulo5Contenido2 = () => {
                 const moduloActual = modulosData.find((m) => m.modulo_id === MODULO_ID);
                 if (moduloActual) {
                     setTotalContenidos(moduloActual.total_contenidos);
-                    if (moduloActual.progreso_actual >= NUM_CONTENIDO) setModoLibre(true);
+                    if ((moduloActual.contenidos_completados?.includes(NUM_CONTENIDO) || moduloActual.vista_previa === true)) setModoLibre(true);
                 }
             } catch (err) {
                 console.error("Error al cargar progreso:", err);
-                const progresoLocal = parseInt(localStorage.getItem("progresoUsuario")) || 0;
-                if (progresoLocal >= NUM_CONTENIDO) setModoLibre(true);
             } finally {
                 setProgresoCargado(true);
             }

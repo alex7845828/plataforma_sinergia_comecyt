@@ -1,6 +1,6 @@
 import { lazy, Suspense, useEffect, useState } from "react";
 import { Link, Navigate, useParams, useNavigate } from "react-router-dom";
-import { useAuth } from "../context/AuthContext";
+import { useAuth } from "../context/auth";
 import { useGuardarProgreso } from "../hooks/useGuardarProgreso";
 import { MODULOS } from "../curso/catalogo";
 import { Toaster } from "react-hot-toast";
@@ -33,7 +33,7 @@ function Leccion({ modulo, tema }) {
     const Componente = componentes[tema.archivo];
     const [acceso, setAcceso] = useState(null);
     const [temaCompletado, setTemaCompletado] = useState(false);
-    const { completarContenido, cargandoProgreso } = useGuardarProgreso(numContenido, moduloId);
+    const { completarContenido, cargandoProgreso, estadoGuardado, errorGuardado } = useGuardarProgreso(numContenido, moduloId);
 
     useEffect(() => {
         window.scrollTo(0, 0);
@@ -41,7 +41,11 @@ function Leccion({ modulo, tema }) {
 
         const controller = new AbortController();
         api.get(`/api/alumno/modulo/${moduloId}/contenido/${numContenido}`, { signal: controller.signal })
-            .then(({ data }) => setAcceso({ permitido: true, vistaPrevia: data.vista_previa === true }))
+            .then(({ data }) => {
+                setAcceso({ permitido: true, vistaPrevia: data.vista_previa === true });
+                setTemaCompletado(data.completado === true);
+                if (!data.vista_previa) localStorage.setItem(`agora-ultimo-curso:${user.correo}`, JSON.stringify(moduloId));
+            })
             .catch(error => {
                 if (!controller.signal.aborted) {
                     setAcceso({ permitido: false, mensaje: error.response?.data?.error || "No se pudo abrir la lección." });
@@ -70,6 +74,9 @@ function Leccion({ modulo, tema }) {
         <div className="modulo-dinamico-wrapper" style={{ paddingBottom: '40px' }}>
             <Toaster position="top-center" />
             {acceso.vistaPrevia && <p role="status" style={{ textAlign: "center" }}>Vista previa · El avance y los intentos de esta sesión no se guardan.</p>}
+            {estadoGuardado === 'guardando' && <p role="status">Guardando avance…</p>}
+            {estadoGuardado === 'guardado' && <p role="status">Avance guardado correctamente.</p>}
+            {estadoGuardado === 'error' && <div role="alert"><p>{errorGuardado}</p><button disabled={cargandoProgreso} onClick={manejarRetoCompletado}>Reintentar guardado</button></div>}
             {moduloId === 5 && <ApoyoAprendizaje moduloId={moduloId} numContenido={numContenido} evaluacion={tema.evaluacion === true} />}
             <Suspense fallback={<div>Cargando lección...</div>}>
                 <Componente onComplete={manejarRetoCompletado} navigate={navigate} moduloId={moduloId} numContenido={numContenido} numeroModulo={modulo.numero} tituloModulo={modulo.titulo} vistaPrevia={acceso.vistaPrevia} />

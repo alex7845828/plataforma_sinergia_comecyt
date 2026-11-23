@@ -1,7 +1,7 @@
 // src/pages/contenido/modulo_1_contenido_17.jsx
 import { useState, useEffect } from "react";
 import { useNavigate } from "react-router-dom";
-import axios from "axios";
+import axios from "../../context/api";
 import "@/Css/modulo_3_contenido_3.css";
 
 // 🔹 Imágenes de ejemplo para los pasos (1–6)

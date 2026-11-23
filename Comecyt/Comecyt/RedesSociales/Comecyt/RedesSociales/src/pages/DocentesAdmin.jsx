@@ -1,9 +1,13 @@
 // src/pages/DocentesAdmin.jsx
-import { useEffect, useState } from "react";
-import axios from "axios";
+import { useCallback, useEffect, useState } from "react";
+import { useAuth } from "../context/auth";
+import { useLocation, useNavigate } from "react-router-dom";
 import "../Css/DocentesAdmin.css";
 
 export default function DocentesAdmin() {
+  const { api } = useAuth();
+  const location = useLocation();
+  const navigate = useNavigate();
   const [docentes, setDocentes] = useState([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
@@ -36,16 +40,16 @@ export default function DocentesAdmin() {
     type: "info", // "success" | "error" | "info"
   });
 
-  const showToast = (message, type = "info") => {
+  const showToast = useCallback((message, type = "info") => {
     setToast({ visible: true, message, type });
     setTimeout(() => {
       setToast((t) => ({ ...t, visible: false }));
     }, 2500);
-  };
+  }, []);
 
-  const cargarDocentes = async () => {
+  const cargarDocentes = useCallback(async () => {
     try {
-      const { data } = await axios.get(
+      const { data } = await api.get(
         "/api/admin/docentes"
       );
       setDocentes(data || []);
@@ -66,11 +70,11 @@ export default function DocentesAdmin() {
     } finally {
       setLoading(false);
     }
-  };
+  }, [api, showToast]);
 
   useEffect(() => {
     cargarDocentes();
-  }, []);
+  }, [cargarDocentes]);
 
   const abrirEdicion = (d) => {
     setEditing(d.docente_id);
@@ -81,6 +85,15 @@ export default function DocentesAdmin() {
     });
   };
 
+  useEffect(() => {
+    const docente = docentes.find(d => d.docente_id === location.state?.editarDocente);
+    if (docente) {
+      setEditing(docente.docente_id);
+      setForm({ nombre: docente.nombre, apellido: docente.apellido, correo: docente.correo });
+      navigate(location.pathname, { replace: true, state: null });
+    }
+  }, [docentes, location.state, location.pathname, navigate]);
+
   const cerrarEdicion = () => {
     setEditing(null);
     setForm({ nombre: "", apellido: "", correo: "" });
@@ -89,16 +102,12 @@ export default function DocentesAdmin() {
   const guardarCambios = async (e) => {
     e.preventDefault();
     try {
-      await axios.put(
+      await api.put(
         `/api/admin/docentes/${editing}`,
         form
       );
 
-      setDocentes((prev) =>
-        prev.map((d) =>
-          d.docente_id === editing ? { ...d, ...form } : d
-        )
-      );
+      await cargarDocentes();
       cerrarEdicion();
       showToast("Datos del docente actualizados correctamente ✅", "success");
     } catch (err) {
@@ -118,7 +127,7 @@ export default function DocentesAdmin() {
   const eliminarDocente = async () => {
     if (!confirmDelete) return;
     try {
-      await axios.delete(
+      await api.delete(
         `/api/admin/docentes/${confirmDelete.docente_id}`
       );
 
@@ -129,7 +138,7 @@ export default function DocentesAdmin() {
       cerrarConfirmacion();
     } catch (err) {
       console.error(err);
-      showToast("Error al eliminar el docente.", "error");
+      showToast(err.response?.data?.error || "Error al eliminar el docente.", "error");
     }
   };
 
@@ -160,7 +169,7 @@ export default function DocentesAdmin() {
     }
 
     try {
-      await axios.post("/api/admin/docentes", {
+      await api.post("/api/admin/docentes", {
         nombre: createForm.nombre,
         apellido: createForm.apellido,
         correo: createForm.correo,

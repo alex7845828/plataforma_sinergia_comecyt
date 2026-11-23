@@ -1,3 +1,5 @@
+import { actualizarAlumno, eliminarAlumno, eliminarDocente } from "../services/gestionAlumnos.js";
+export { resumenAdmin as obtenerDashboardAdmin, alumnosAdmin as listarAlumnosAdmin, modulosAdmin as listarModulosAdmin } from "./informeAdminController.js";
 import { pool } from "../config/database.js";
 import bcrypt from "bcryptjs";
 
@@ -175,129 +177,44 @@ export const cambiarPasswordAdmin = async (req, res) => {
   }
 };
 
-export const obtenerDashboardAdmin = async (req, res) => {
-  try {
-    const [alumnosRows] = await pool.query("SELECT COUNT(*) AS totalAlumnos FROM ALUMNO");
-    const [docentesRows] = await pool.query("SELECT COUNT(*) AS totalDocentes FROM DOCENTE");
-    const [modulosRows] = await pool.query("SELECT COUNT(*) AS totalModulos FROM MODULO");
-    const [certRows] = await pool.query("SELECT COUNT(*) AS totalCertificados FROM CERTIFICADO");
-    const [certPorModuloRows] = await pool.query(`SELECT m.modulo_id, m.titulo AS titulo_modulo, COUNT(c.certificado_id) AS totalCertificados FROM MODULO m LEFT JOIN CERTIFICADO c ON c.modulo_id = m.modulo_id GROUP BY m.modulo_id, m.titulo ORDER BY (m.modulo_id = 5), m.modulo_id`);
-    const [contRows] = await pool.query(`SELECT m.modulo_id, m.titulo AS titulo_modulo, SUM(CASE WHEN c.tipo = 'contenido' THEN 1 ELSE 0 END) AS total_contenidos, SUM(CASE WHEN c.tipo = 'evaluacion' THEN 1 ELSE 0 END) AS total_evaluaciones FROM MODULO m LEFT JOIN CONTENIDO c ON c.modulo_id = m.modulo_id GROUP BY m.modulo_id, m.titulo ORDER BY (m.modulo_id = 5), m.modulo_id`);
-    res.json({ totalAlumnos: alumnosRows[0]?.totalAlumnos || 0, totalDocentes: docentesRows[0]?.totalDocentes || 0, totalModulos: modulosRows[0]?.totalModulos || 0, totalCertificados: certRows[0]?.totalCertificados || 0, certificadosPorModulo: certPorModuloRows, resumenContenidos: contRows });
-  } catch (error) {
-    console.error("Error en obtenerDashboardAdmin:", error);
-    res.status(500).json({ message: "Error al obtener el resumen del administrador" });
-  }
-};
 
-export const listarAlumnosAdmin = async (req, res) => {
-  try {
-    const [rows] = await pool.query(`SELECT a.alumno_id, a.nombre, a.apellido, a.correo, a.progreso_m1, CASE WHEN EXISTS (SELECT 1 FROM CERTIFICADO c WHERE c.alumno_id = a.alumno_id) THEN 1 ELSE 0 END AS tiene_certificado FROM ALUMNO a ORDER BY a.alumno_id`);
-    res.json(rows);
-  } catch (error) {
-    console.error("Error en listarAlumnosAdmin:", error);
-    res.status(500).json({ message: "Error al obtener alumnos" });
-  }
-};
 
-// ACTUALIZAR ALUMNO ADMIN - ACTUALIZADO CON FOREIGN_KEY_CHECKS PARA FK
+
+
+// Cambios de identidad y avance dentro de una transacción.
 export const actualizarAlumnoAdmin = async (req, res) => {
-  const { id } = req.params;
   const { nombre, apellido, correo } = req.body;
-
-  console.log('📍 [ADMIN-ROUTE] Body:', { nombre, apellido, correo });
-
-  // Validación básica
-  if (!nombre || !apellido || !correo) {
-    return res.status(400).json({ error: "Nombre, apellido y correo son obligatorios" });
+  if (typeof nombre !== 'string' || !nombre.trim() || typeof apellido !== 'string' || !apellido.trim() || typeof correo !== 'string' || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(correo.trim())) {
+    return res.status(400).json({ error: 'Nombre, apellido y correo válido son obligatorios' });
   }
-
-  const connection = await pool.getConnection();
-
+  const db = await pool.getConnection();
   try {
-    await connection.beginTransaction();
-
-    // 1. Obtener el correo actual antes de actualizar
-    const [alumnoActual] = await connection.query(
-      `SELECT correo FROM ALUMNO WHERE alumno_id =?`,
-      [id]
-    );
-
-    if (alumnoActual.length === 0) {
-      await connection.rollback();
-      return res.status(404).json({ error: "Alumno no encontrado" });
-    }
-
-    const correoAnterior = alumnoActual[0].correo;
-
-    // 2. Verificar que el nuevo correo no lo tenga otro usuario
-    const [existe] = await connection.query(
-      `SELECT alumno_id FROM ALUMNO WHERE correo =? AND alumno_id!=?`,
-      [correo, id]
-    );
-
-    if (existe.length > 0) {
-      await connection.rollback();
-      return res.status(400).json({ error: "Ese correo ya está en uso" });
-    }
-
-    // 3. DESACTIVAR FOREIGN KEY CHECKS TEMPORALMENTE
-    await connection.query('SET FOREIGN_KEY_CHECKS = 0');
-
-    // 4. Si cambió el correo, actualiza las tablas hijas primero
-    if (correoAnterior !== correo) {
-      console.log('🔄 [UPDATE] Actualizando correo en cascada:', correoAnterior, '->', correo);
-
-      await connection.query(
-        `UPDATE progreso_modulos SET correo =? WHERE correo =?`,
-        [correo, correoAnterior]
-      );
-
-      // Agrega aquí más tablas si usan correo como FK
-      // await connection.query(`UPDATE CERTIFICADO SET correo =? WHERE correo =?`, [correo, correoAnterior]);
-    }
-
-    // 5. Ahora actualiza ALUMNO
-    await connection.query(
-      `UPDATE ALUMNO SET nombre =?, apellido =?, correo =? WHERE alumno_id =?`,
-      [nombre, apellido, correo, id]
-    );
-
-    // 6. REACTIVAR FOREIGN KEY CHECKS
-    await connection.query('SET FOREIGN_KEY_CHECKS = 1');
-
-    await connection.commit();
-    console.log('✅ [UPDATE] Alumno actualizado correctamente');
-
-    res.json({ message: "Alumno actualizado correctamente" });
-
+    await db.beginTransaction();
+    const resultado = await actualizarAlumno(db, req.params.id, { nombre: nombre.trim(), apellido: apellido.trim(), correo: correo.trim().toLowerCase() });
+    if (resultado.status === 200) await db.commit(); else await db.rollback();
+    res.status(resultado.status).json(resultado);
   } catch (error) {
-    await connection.rollback();
-    // Asegurarnos de reactivar los FK checks aunque falle
-    await connection.query('SET FOREIGN_KEY_CHECKS = 1').catch(() => { });
-    console.error('Error en actualizarAlumnoAdmin:', error);
-    res.status(500).json({ error: "Error al actualizar alumno" });
-  } finally {
-    connection.release();
-  }
+    await db.rollback();
+    res.status(error.code === 'ER_DUP_ENTRY' ? 409 : 500).json({ error: 'No se pudo actualizar el alumno. No se guardaron cambios parciales.' });
+  } finally { db.release(); }
 };
 
 export const eliminarAlumnoAdmin = async (req, res) => {
-  const { id } = req.params;
+  const db = await pool.getConnection();
   try {
-    await pool.query("DELETE FROM RESULTADO WHERE alumno_id =?", [id]);
-    await pool.query("DELETE FROM CERTIFICADO WHERE alumno_id =?", [id]);
-    await pool.query("DELETE FROM ALUMNO WHERE alumno_id =?", [id]);
-    res.json({ message: "Alumno eliminado correctamente" });
-  } catch (error) {
-    console.error("Error en eliminarAlumnoAdmin:", error);
-    res.status(500).json({ message: "Error al eliminar alumno" });
-  }
+    await db.beginTransaction();
+    const resultado = await eliminarAlumno(db, req.params.id);
+    if (resultado.status === 200) await db.commit(); else await db.rollback();
+    res.status(resultado.status).json(resultado);
+  } catch {
+    await db.rollback();
+    res.status(500).json({ error: 'No se pudo eliminar el alumno. No se guardaron cambios parciales.' });
+  } finally { db.release(); }
 };
 
 export const listarDocentesAdmin = async (req, res) => {
   try {
-    const [rows] = await pool.query(`SELECT d.docente_id, d.nombre, d.apellido, d.correo, COUNT(r.reporte_id) AS total_reportes FROM DOCENTE d LEFT JOIN REPORTE r ON r.docente_id = d.docente_id GROUP BY d.docente_id, d.nombre, d.apellido, d.correo ORDER BY d.docente_id`);
+    const [rows] = await pool.query(`SELECT d.docente_id, d.nombre, d.apellido, d.correo, d.telefono, COUNT(r.reporte_id) AS total_reportes FROM DOCENTE d LEFT JOIN REPORTE r ON r.docente_id = d.docente_id GROUP BY d.docente_id, d.nombre, d.apellido, d.correo, d.telefono ORDER BY d.docente_id`);
     res.json(rows);
   } catch (error) {
     console.error("Error en listarDocentesAdmin:", error);
@@ -305,113 +222,34 @@ export const listarDocentesAdmin = async (req, res) => {
   }
 };
 
-// ACTUALIZAR DOCENTE ADMIN - ACTUALIZADO CON FOREIGN_KEY_CHECKS PARA FK
+// El vínculo académico del docente se conserva por su identificador.
 export const actualizarDocenteAdmin = async (req, res) => {
-  const { id } = req.params;
   const { nombre, apellido, correo } = req.body;
-
-  if (!nombre || !apellido || !correo) {
-    return res.status(400).json({ message: "Nombre, apellido y correo son obligatorios" });
+  if (typeof nombre !== 'string' || !nombre.trim() || typeof apellido !== 'string' || !apellido.trim() || typeof correo !== 'string' || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(correo.trim())) {
+    return res.status(400).json({ error: 'Nombre, apellido y correo válido son obligatorios' });
   }
-
-  const connection = await pool.getConnection();
-
   try {
-    await connection.beginTransaction();
-
-    // 1. Obtener el correo actual
-    const [docenteActual] = await connection.query(
-      `SELECT correo FROM DOCENTE WHERE docente_id =?`,
-      [id]
-    );
-
-    if (docenteActual.length === 0) {
-      await connection.rollback();
-      return res.status(404).json({ message: "Docente no encontrado" });
-    }
-
-    const correoAnterior = docenteActual[0].correo;
-
-    // 2. Verificar que el nuevo correo no lo tenga otro docente
-    const [existe] = await connection.query(
-      `SELECT docente_id FROM DOCENTE WHERE correo =? AND docente_id!=?`,
-      [correo, id]
-    );
-
-    if (existe.length > 0) {
-      await connection.rollback();
-      return res.status(400).json({ message: "Ese correo ya está en uso" });
-    }
-
-    // 3. DESACTIVAR FOREIGN KEY CHECKS
-    await connection.query('SET FOREIGN_KEY_CHECKS = 0');
-
-    // 4. Si cambió el correo, actualiza tablas hijas
-    if (correoAnterior !== correo) {
-      console.log('🔄 [UPDATE DOCENTE] Actualizando correo en cascada:', correoAnterior, '->', correo);
-
-      // Actualiza REPORTE si usa correo como FK
-      await connection.query(
-        `UPDATE REPORTE SET correo =? WHERE correo =?`,
-        [correo, correoAnterior]
-      ).catch(() => { }); // Por si la tabla no tiene columna correo
-
-      // Actualiza EVALUACION si usa correo como FK
-      await connection.query(
-        `UPDATE EVALUACION SET correo =? WHERE correo =?`,
-        [correo, correoAnterior]
-      ).catch(() => { });
-
-      // Agrega aquí más tablas que usen correo como FK
-    }
-
-    // 5. Actualiza DOCENTE
-    await connection.query(
-      "UPDATE DOCENTE SET nombre =?, apellido =?, correo =? WHERE docente_id =?",
-      [nombre, apellido, correo, id]
-    );
-
-    // 6. REACTIVAR FOREIGN KEY CHECKS
-    await connection.query('SET FOREIGN_KEY_CHECKS = 1');
-
-    await connection.commit();
-    console.log('✅ [UPDATE DOCENTE] Docente actualizado correctamente');
-
-    res.json({ message: "Docente actualizado correctamente" });
-
+    const [resultado] = await pool.query('UPDATE DOCENTE SET nombre = ?, apellido = ?, correo = ? WHERE docente_id = ?', [nombre.trim(), apellido.trim(), correo.trim().toLowerCase(), req.params.id]);
+    if (!resultado.affectedRows) return res.status(404).json({ error: 'Docente no encontrado' });
+    res.json({ message: 'Docente actualizado correctamente' });
   } catch (error) {
-    await connection.rollback();
-    await connection.query('SET FOREIGN_KEY_CHECKS = 1').catch(() => { });
-    console.error("Error en actualizarDocenteAdmin:", error);
-    res.status(500).json({ message: "Error al actualizar docente" });
-  } finally {
-    connection.release();
+    res.status(error.code === 'ER_DUP_ENTRY' ? 409 : 500).json({ error: error.code === 'ER_DUP_ENTRY' ? 'Ese correo ya está en uso' : 'No se pudo actualizar el docente' });
   }
 };
 
 export const eliminarDocenteAdmin = async (req, res) => {
-  const { id } = req.params;
+  const db = await pool.getConnection();
   try {
-    await pool.query("DELETE FROM RESULTADO WHERE evaluacion_id IN (SELECT evaluacion_id FROM EVALUACION WHERE docente_id =?)", [id]);
-    await pool.query("DELETE FROM REPORTE WHERE docente_id =?", [id]);
-    await pool.query("DELETE FROM DOCENTE WHERE docente_id =?", [id]);
-    res.json({ message: "Docente eliminado correctamente" });
-  } catch (error) {
-    console.error("Error en eliminarDocenteAdmin:", error);
-    res.status(500).json({ message: "Error al eliminar docente" });
-  }
+    await db.beginTransaction();
+    const resultado = await eliminarDocente(db, req.params.id);
+    if (resultado.status === 200) await db.commit(); else await db.rollback();
+    res.status(resultado.status).json(resultado);
+  } catch {
+    await db.rollback();
+    res.status(500).json({ error: 'No se pudo eliminar el docente. No se guardaron cambios parciales.' });
+  } finally { db.release(); }
 };
 
-export const listarModulosAdmin = async (req, res) => {
-  try {
-    const [rows] = await pool.query(`SELECT m.modulo_id, m.titulo, m.descripcion, COUNT(DISTINCT c.contenido_id) AS total_contenidos, COUNT(DISTINCT ev.evaluacion_id) AS total_evaluaciones, COUNT(DISTINCT res.alumno_id) AS total_alumnos, ROUND(AVG(CASE WHEN ev.puntaje IS NOT NULL AND ev.puntaje > 0 THEN (res.puntaje / ev.puntaje) * 100 ELSE NULL END), 1) AS progreso_promedio, COUNT(DISTINCT cert.certificado_id) AS total_certificados FROM MODULO m LEFT JOIN CONTENIDO c ON c.modulo_id = m.modulo_id LEFT JOIN EVALUACION ev ON ev.modulo_id = m.modulo_id LEFT JOIN RESULTADO res ON res.evaluacion_id = ev.evaluacion_id LEFT JOIN CERTIFICADO cert ON cert.modulo_id = m.modulo_id GROUP BY m.modulo_id, m.titulo, m.descripcion ORDER BY (m.modulo_id = 5), m.modulo_id`);
-    const mapped = rows.map((r) => ({ ...r, progreso_promedio: Number(r.progreso_promedio || 0), total_contenidos: Number(r.total_contenidos || 0), total_evaluaciones: Number(r.total_evaluaciones || 0), total_alumnos: Number(r.total_alumnos || 0), total_certificados: Number(r.total_certificados || 0) }));
-    res.json(mapped);
-  } catch (error) {
-    console.error("Error en listarModulosAdmin:", error);
-    res.status(500).json({ message: "Error al obtener módulos" });
-  }
-};
 
 export const actualizarModuloAdmin = async (req, res) => {
   const { id } = req.params;

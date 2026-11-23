@@ -1,7 +1,7 @@
 // src/pages/contenido/modulo_5_contenido_1.jsx
 import { useEffect, useState } from "react";
 import { useNavigate } from "react-router-dom";
-import axios from "axios";
+import axios from "../../context/api";
 import { Clock, FileText, Trophy, XCircle, CheckCircle } from "lucide-react";
 import confetti from "canvas-confetti";
 import { useCourseProgress } from "@/hooks/useGuardarProgreso";
@@ -76,12 +76,10 @@ function RetoFormularioModulo5_1() {
                 const moduloActual = modulosData.find((m) => m.modulo_id === MODULO_ID);
                 if (moduloActual) {
                     setTotalContenidos(moduloActual.total_contenidos);
-                    if (moduloActual.progreso_actual > NUM_CONTENIDO) setModoLibre(true);
+                    if ((moduloActual.contenidos_completados?.includes(NUM_CONTENIDO) || moduloActual.vista_previa === true)) setModoLibre(true);
                 }
             } catch (err) {
                 console.error("Error al cargar progreso:", err);
-                const progresoLocal = parseInt(localStorage.getItem("progresoUsuario")) || 0;
-                if (progresoLocal >= NUM_CONTENIDO + 1) setModoLibre(true);
             } finally {
                 setProgresoCargado(true);
             }

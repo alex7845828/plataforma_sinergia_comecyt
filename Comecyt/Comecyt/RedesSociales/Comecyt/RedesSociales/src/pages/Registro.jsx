@@ -1,12 +1,12 @@
 import { useState } from "react";
-import { Link, useNavigate, useSearchParams } from "react-router-dom";
+import { Link, Navigate, useNavigate, useSearchParams } from "react-router-dom";
 import { ArrowRight, CircleAlert } from "lucide-react";
 import CampoClave from "../Components/common/CampoClave";
 import MarcoAcceso from "../Components/common/MarcoAcceso";
 
 const API_URL = import.meta.env.VITE_API_URL || "";
 const perfiles = new Map([
-  ["alumno", "alumno"], ["docente", "docente"], ["admin", "administrador"]
+  ["alumno", "alumno"], ["docente", "docente"]
 ]);
 
 export default function Registro() {
@@ -66,6 +66,8 @@ export default function Registro() {
       setCargando(false);
     }
   }
+
+  if (perfilSolicitado === "admin") return <Navigate to="/login" replace state={{ perfil: "admin" }} />;
 
   return (
     <MarcoAcceso tituloId="titulo-registro">

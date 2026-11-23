@@ -1,9 +1,10 @@
 // src/pages/UsuariosAdmin.jsx
-import { useEffect, useState } from "react";
-import axios from "axios";
+import { useCallback, useEffect, useState } from "react";
+import { useAuth } from "../context/auth";
 import "../Css/UsuariosAdmin.css";
 
 export default function UsuariosAdmin() {
+  const { api } = useAuth();
   const [alumnos, setAlumnos] = useState([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
@@ -36,16 +37,16 @@ export default function UsuariosAdmin() {
     type: "info", // "success" | "error" | "info"
   });
 
-  const showToast = (message, type = "info") => {
+  const showToast = useCallback((message, type = "info") => {
     setToast({ visible: true, message, type });
     setTimeout(() => {
       setToast((t) => ({ ...t, visible: false }));
     }, 2500);
-  };
+  }, []);
 
-  const cargarAlumnos = async () => {
+  const cargarAlumnos = useCallback(async () => {
     try {
-      const { data } = await axios.get(
+      const { data } = await api.get(
         "/api/admin/alumnos"
       );
       setAlumnos(data);
@@ -66,11 +67,11 @@ export default function UsuariosAdmin() {
     } finally {
       setLoading(false);
     }
-  };
+  }, [api, showToast]);
 
   useEffect(() => {
     cargarAlumnos();
-  }, []);
+  }, [cargarAlumnos]);
 
   const abrirEdicion = (al) => {
     setEditing(al.alumno_id);
@@ -89,16 +90,12 @@ export default function UsuariosAdmin() {
   const guardarCambios = async (e) => {
     e.preventDefault();
     try {
-      await axios.put(
+      await api.put(
         `/api/admin/alumnos/${editing}`,
         form
       );
 
-      setAlumnos((prev) =>
-        prev.map((al) =>
-          al.alumno_id === editing ? { ...al, ...form } : al
-        )
-      );
+      await cargarAlumnos();
       cerrarEdicion();
       showToast("Datos del alumno actualizados correctamente ✅", "success");
     } catch (err) {
@@ -119,7 +116,7 @@ export default function UsuariosAdmin() {
   const eliminarAlumno = async () => {
     if (!confirmDelete) return;
     try {
-      await axios.delete(
+      await api.delete(
         `/api/admin/alumnos/${confirmDelete.alumno_id}`
       );
 
@@ -134,12 +131,7 @@ export default function UsuariosAdmin() {
     }
   };
 
-  // 🔢 progreso_m1 (0–29) → porcentaje
-  const getPorcentaje = (al) => {
-    const v = Number(al.progreso_m1 || 0);
-    const porcentaje = (v / 29) * 100;
-    return Math.max(0, Math.min(100, porcentaje));
-  };
+  const getPorcentaje = al => al.progreso_general;
 
   // ===== CREAR ALUMNO =====
   const abrirCrear = () => {
@@ -168,7 +160,7 @@ export default function UsuariosAdmin() {
     }
 
     try {
-      await axios.post("/api/admin/alumnos", {
+      await api.post("/api/admin/alumnos", {
         nombre: createForm.nombre,
         apellido: createForm.apellido,
         correo: createForm.correo,
@@ -221,7 +213,7 @@ export default function UsuariosAdmin() {
                   <th>ID</th>
                   <th>Nombre</th>
                   <th>Correo</th>
-                  <th>Progreso módulo 1</th>
+                  <th>Avance general</th>
                   <th>Certificado</th>
                   <th>Acciones</th>
                 </tr>

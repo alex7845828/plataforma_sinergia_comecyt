@@ -4,11 +4,14 @@
   "type": "module",
   "main": "index.js",
   "scripts": {
+    "datos:preparar": "node scripts/prepararSeguimiento.js",
+    "admin:configurar": "node scripts/configurarAdministrador.js",
     "start": "node index.js",
-    "test": "echo \"Error: no test specified\" && exit 1",
+    "test": "node --test scripts/informeAdmin.test.js scripts/panelDocente.test.js scripts/alumnoRobusto.test.js",
     "dev": "nodemon index.js",
     "catalogo:revisar": "node scripts/sincronizarCatalogo.js",
-    "catalogo:aplicar": "node scripts/sincronizarCatalogo.js --aplicar"
+    "catalogo:aplicar": "node scripts/sincronizarCatalogo.js --aplicar",
+    "datos:revisar": "node scripts/revisarSeguimiento.js"
   },
   "keywords": [],
   "author": "",

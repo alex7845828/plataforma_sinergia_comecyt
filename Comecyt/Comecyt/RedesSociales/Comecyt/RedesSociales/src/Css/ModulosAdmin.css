@@ -1,189 +1,24 @@
-/* Grid de tarjetas */
-.modulos-grid {
-  margin-top: 18px;
-  display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(min(100%, 320px), 1fr));
-  gap: 18px;
-}
-
-/* Tarjeta de módulo */
-.mod-card {
-  background: #ffffff;
-  border-radius: 16px;
-  padding: 16px 18px 14px;
-  box-shadow: 0 10px 28px rgba(15, 23, 42, 0.06);
-  border: 1px solid #e5e7eb;
-  display: flex;
-  flex-direction: column;
-  gap: 10px;
-}
-
-/* Header de la tarjeta */
-.mod-card-header {
-  display: flex;
-  justify-content: space-between;
-  align-items: flex-start;
-  gap: 8px;
-}
-
-.mod-card-header h2 {
-  font-size: 1.05rem;
-  margin: 4px 0 0;
-}
-
-/* Chip "Módulo 1" */
-.mod-chip {
-  display: inline-flex;
-  align-items: center;
-  padding: 2px 8px;
-  border-radius: 999px;
-  background: #e0f2fe;
-  color: #075985;
-  font-size: 0.75rem;
-  font-weight: 600;
-}
-
-/* Descripción */
-.mod-desc {
-  font-size: 0.9rem;
-  color: #4b5563;
-}
-
-/* Fila de progreso */
-.mod-progress-row {
-  display: flex;
-  justify-content: space-between;
-  align-items: center;
-  font-size: 0.86rem;
-  margin-top: 6px;
-}
-
-.mod-progress-value {
-  font-weight: 600;
-  color: #16a34a;
-}
-
-/* Barra de progreso */
-.mod-progress-bar {
-  margin-top: 4px;
-  height: 8px;
-  border-radius: 999px;
-  background: #e5e7eb;
-  overflow: hidden;
-}
-
-.mod-progress-fill {
-  height: 100%;
-  border-radius: 999px;
-  background: linear-gradient(90deg, #22c55e, #16a34a);
-}
-
-/* Stats inferiores */
-.mod-stats {
-  display: grid;
-  grid-template-columns: repeat(4, minmax(0, 1fr));
-  gap: 8px;
-  margin-top: 10px;
-}
-
-.mod-stat {
-  display: flex;
-  flex-direction: column;
-  gap: 2px;
-}
-
-.mod-stat-label {
-  font-size: 0.75rem;
-  color: #6b7280;
-}
-
-.mod-stat-number {
-  font-size: 0.95rem;
-  font-weight: 600;
-}
-
-/* Reutilizamos estilos de botones y modales que ya tienes */
-
-.edit-overlay {
-  position: fixed;
-  inset: 0;
-  background: rgba(15, 23, 42, 0.35);
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  z-index: 60;
-}
-
-.edit-modal {
-  background: #ffffff;
-  border-radius: 16px;
-  padding: 20px 22px;
-  width: 100%;
-  max-width: 460px;
-  box-shadow: 0 18px 40px rgba(15, 23, 42, 0.3);
-}
-
-.edit-form .form-row {
-  display: flex;
-  flex-direction: column;
-  gap: 4px;
-  margin-bottom: 10px;
-}
-
-.edit-form label {
-  font-size: 0.85rem;
-  color: #4b5563;
-}
-
-.edit-form input,
-.edit-form textarea {
-  border-radius: 8px;
-  border: 1px solid #d1d5db;
-  padding: 7px 9px;
-  font-size: 0.9rem;
-}
-
-.edit-form textarea {
-  resize: vertical;
-}
-
-.edit-actions {
-  display: flex;
-  justify-content: flex-end;
-  gap: 8px;
-  margin-top: 10px;
-}
-
-/* ========== TOAST NOTIFICACIONES ========== */
-.toast {
-  position: fixed;
-  top: 80px;          /* por debajo del topbar */
-  right: 24px;
-  padding: 10px 16px;
-  border-radius: 999px;
-  font-size: 0.9rem;
-  color: #ffffff;
-  box-shadow: 0 10px 25px rgba(15, 23, 42, 0.35);
-  z-index: 999;       /* por encima de sidebar, botones, etc. */
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
-  animation: toast-in 0.2s ease-out;
-}
-
-/* Info (azul) */
-.toast-info {
-  background: #2563eb;
-}
-
-/* Éxito (verde) */
-.toast-success {
-  background: #16a34a;
-}
-
-/* Error (rojo) */
-.toast-error {
-  background: #dc2626;
-}@media (max-width: 520px) {
-  .mod-card .mod-stats { grid-template-columns: repeat(2, minmax(0, 1fr)); }
-}
+.admin-layout .modulos-grid { display:grid; grid-template-columns:repeat(auto-fit,minmax(min(100%,280px),1fr)); gap:22px; margin-top:22px; }
+.admin-layout .mod-card { display:flex; flex-direction:column; min-width:0; overflow:hidden; padding:0; border:1px solid #dce5df; border-radius:18px; background:#fff; box-shadow:0 5px 22px #173b3209; transition:box-shadow .2s,transform .2s; }
+.admin-layout .mod-card:hover { box-shadow:0 10px 24px #173b3217; transform:translateY(-3px); }
+.admin-layout .mod-card-header { display:flex; align-items:flex-end; position:relative; isolation:isolate; padding:70px 22px 22px; min-height:255px; background:#133d32; color:white; }
+.mod-card__foto { position:absolute; inset:0; width:100%; height:100%; object-fit:cover; z-index:-2; }
+.mod-card-header::after { content:''; position:absolute; inset:0; z-index:-1; background:linear-gradient(180deg,#10251f10,#10251f50 25%,#10251fef 85%); }
+.admin-layout .mod-card-header h2 { font-size:1.3rem; line-height:1.25; letter-spacing:-.025em; margin:16px 0 10px; color:white; }
+.admin-layout .mod-chip { position:absolute; top:18px; left:18px; border:1px solid #ffffff70; border-radius:8px; padding:5px 9px; color:#183d32; background:#fffffff2; font-size:.72rem; font-weight:700; }
+.admin-layout .mod-card-header .btn-link { position:absolute; top:16px; right:16px; min-height:34px; padding:6px 10px; background:#133d3299; border-color:#ffffff70; color:white; font-size:.71rem; }
+.admin-layout .mod-card-header .btn-link:hover { background:#133d32; }
+.admin-layout .mod-desc { color:#e4eee7; font-size:.83rem; line-height:1.6; margin:0; }
+.mod-card__detalle { display:grid; gap:12px; padding:20px; margin-top:auto; }
+.admin-layout .mod-progress-row { display:flex; justify-content:space-between; align-items:center; gap:10px; font-size:.75rem; color:#50675c; }
+.admin-layout .mod-progress-value { font-weight:700; color:#195744; }
+.admin-layout .mod-card__progreso { appearance:none; width:100%; height:7px; border:0; border-radius:20px; overflow:hidden; background:#e5ece7; }
+.mod-card__progreso::-webkit-progress-bar { background:#e5ece7; border-radius:20px; }
+.mod-card__progreso::-webkit-progress-value { background:#39855e; border-radius:20px; }
+.mod-card__progreso::-moz-progress-bar { background:#39855e; border-radius:20px; }
+.admin-layout .mod-stats { display:grid; grid-template-columns:repeat(4,minmax(0,1fr)); gap:8px; padding-top:16px; margin-top:4px; border-top:1px solid #e5ece7; }
+.admin-layout .mod-stat { display:grid; gap:7px; }
+.admin-layout .mod-stat-label { font-size:.61rem; color:#607569; }
+.admin-layout .mod-stat-number { font-size:1rem; font-weight:650; color:#18312a; }
+.admin-layout .experiencia-credito { display:flex; flex-wrap:wrap; align-items:center; gap:5px; }
+@media(prefers-reduced-motion:reduce) { .admin-layout .mod-card { transition:none; } .admin-layout .mod-card:hover { transform:none; } }

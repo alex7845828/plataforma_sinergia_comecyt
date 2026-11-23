@@ -1,7 +1,7 @@
 // src/components/contenidos/modulo_1_contenido_3.jsx
 import { useEffect, useState } from "react";
 import { useNavigate } from "react-router-dom";
-import axios from "axios";
+import axios from "../../context/api";
 import "../../Css/modulo_1_contenido_3.css";
 
 const MODULO_ID = 1;
@@ -65,7 +65,7 @@ export default function ContenidoGmailTopBar() {
 
         if (modulo1) {
           setTotalContenidos(modulo1.total_contenidos); // 👈 NUEVO
-          if (modulo1.progreso_actual >= NUM_CONTENIDO) {
+          if ((modulo1.contenidos_completados?.includes(NUM_CONTENIDO) || modulo1.vista_previa === true)) {
             setModoLibre(true);
           }
         }
