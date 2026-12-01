@@ -22,6 +22,18 @@ test('Alumno: propiedad, evaluación verificable, reintentos y vista previa',asy
   const antes=await huella();
   const [alumnos]=await pool.query('SELECT alumno_id,correo FROM ALUMNO ORDER BY alumno_id');
   const a=alumnos[0];const token=firmar({id:a.alumno_id,correo:a.correo,rol:'alumno'});
+  await t.test('abre todos los cursos y sus lecciones en vista previa sin alterar el avance',async()=>{
+   const progreso=await request('/progreso',token);assert.equal(progreso.status,200);
+   for(const modulo of progreso.data.modulos){
+    const primera=await request(`/modulo/${modulo.modulo_id}/contenido/1`,token);
+    assert.equal(primera.status,200);assert.equal(primera.data.completado,modulo.contenidos_completados.includes(1));
+    for(let numero=1;numero<=modulo.total_contenidos;numero++){
+     const r=await request(`/modulo/${modulo.modulo_id}/contenido/${numero}`,token,null,{'X-Agora-Vista-Previa':'1'});
+     assert.equal(r.status,200);assert.equal(r.data.vista_previa,true);
+     assert.equal(r.data.completado,modulo.contenidos_completados.includes(numero));
+    }
+   }
+  });
   await t.test('las diez evaluaciones se califican en el servidor y no revelan las respuestas',async()=>{
    for(const id of [1,2,3,4,6,7,8,9,10,11]){
     const examen=evaluacionGuiada(id);assert.ok(examen);assert.equal(examen.preguntas.length,15);

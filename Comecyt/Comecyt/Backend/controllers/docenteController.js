@@ -1,9 +1,13 @@
+import { esAdmin, alumnosAsignados, puedeAcompanar } from '../services/alcanceDocente.js';
 import { consultarArchivoCertificado } from "../services/archivoCertificado.js";
 import { cambiarClaveDocente } from "../services/claveDocente.js";
 import { consultarPanelDocente } from "../services/panelDocente.js";
 import { ampliarIntento } from "../services/intentosEvaluacion.js";
 export { actualizarAlumnoAdmin as actualizarAlumnoDocente } from "./adminController.js";
-export { alumnosAdmin as listarAlumnosDocente } from "./informeAdminController.js";
+export async function listarAlumnosDocente(req,res) {
+  const panel=await consultarPanelDocente(pool,esAdmin(req.user)?null:req.user.id);
+  res.set('Cache-Control','no-store').json(panel.alumnos);
+}
 import { pool } from "../config/database.js";
 
 // 🔹 Obtener datos del docente
@@ -33,7 +37,7 @@ export const obtenerDatosDocente = async (req, res) => {
 // 🔹 Actualizar nombre / apellido / correo
 export const actualizarDatosDocente = async (req, res) => {
   const { nombre, apellido, correo } = req.body;
-  if (typeof nombre !== 'string' || !nombre.trim() || typeof apellido !== 'string' || !apellido.trim() || typeof correo !== 'string' || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(correo.trim())) return res.status(400).json({ error: 'Completa tu nombre, apellido y un correo válido.' });
+  if (typeof nombre !== 'string' || !nombre.trim() || typeof apellido !== 'string' || !apellido.trim() || typeof correo !== 'string' || nombre.trim().length > 100 || apellido.trim().length > 100 || correo.trim().length > 150 || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(correo.trim())) return res.status(400).json({ error: 'Completa tu nombre, apellido y un correo válido.' });
   try {
     const [resultado] = await pool.query('UPDATE DOCENTE SET nombre = ?, apellido = ?, correo = ? WHERE docente_id = ?', [nombre.trim(), apellido.trim(), correo.trim().toLowerCase(), req.user.id]);
     if (!resultado.affectedRows) return res.status(404).json({ error: 'Docente no encontrado' });
@@ -52,7 +56,7 @@ export const cambiarPasswordDocente = async (req, res) => {
 // -------- DASHBOARD DOCENTE --------
 // GET /api/docente/dashboard-resumen
 export const obtenerDashboardResumen = async (req, res) => {
-  const panel = await consultarPanelDocente(pool);
+  const panel = await consultarPanelDocente(pool,esAdmin(req.user)?null:req.user.id);
   res.set('Cache-Control', 'no-store').json(panel.resumen);
 };
 
@@ -66,20 +70,20 @@ export const obtenerDashboardResumen = async (req, res) => {
 // -------- CALIFICACIONES --------
 // GET /api/docente/calificaciones/top5
 export const obtenerTop5Calificaciones = async (req, res) => {
-  const panel = await consultarPanelDocente(pool);
+  const panel = await consultarPanelDocente(pool,esAdmin(req.user)?null:req.user.id);
   res.set('Cache-Control', 'no-store').json(panel.top5);
 };
 
 // GET /api/docente/calificaciones
 export const listarCalificaciones = async (req, res) => {
-  const panel = await consultarPanelDocente(pool);
+  const panel = await consultarPanelDocente(pool,esAdmin(req.user)?null:req.user.id);
   res.set('Cache-Control', 'no-store').json(panel.calificaciones);
 };
 
 // -------- CERTIFICADOS --------
 
 // GET /api/docente/certificados
-export const listarCertificados = async (_req, res) => {
+export const listarCertificados = async (req, res) => {
   try {
     const [rows] = await pool.query(
       `SELECT
@@ -97,7 +101,8 @@ export const listarCertificados = async (_req, res) => {
        ORDER BY c.fecha_emision DESC`
     );
 
-    const mapped = await Promise.all(rows.map(async ({ ruta_certificado, ...certificado }) => ({
+    const permitidos=esAdmin(req.user)?null:new Set(await alumnosAsignados(pool,req.user.id));
+    const mapped = await Promise.all(rows.filter(r=>!permitidos||permitidos.has(r.alumno_id)).map(async ({ ruta_certificado, ...certificado }) => ({
       ...certificado, ...await consultarArchivoCertificado(ruta_certificado)
     })));
 
@@ -112,7 +117,7 @@ export const listarCertificados = async (_req, res) => {
 };
 
 export const obtenerPanelDocente = async (req, res) => {
-  res.set("Cache-Control", "no-store").json(await consultarPanelDocente(pool));
+  res.set("Cache-Control", "no-store").json(await consultarPanelDocente(pool,esAdmin(req.user)?null:req.user.id));
 };
 
 export async function autorizarIntento(req, res) {

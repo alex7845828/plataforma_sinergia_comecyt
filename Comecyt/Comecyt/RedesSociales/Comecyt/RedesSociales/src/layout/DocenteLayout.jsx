@@ -4,6 +4,7 @@ import { useState } from "react";
 import CabeceraPanel from "../Components/common/CabeceraPanel";
 import "../Css/ExperienciaAlumno.css";
 import "../Css/DocenteLayout.css";
+import '../Css/GestionModerna.css';
 
 const enlaces = [
   { ruta: "/docente/inicio", texto: "Vista general", Icono: LayoutDashboard },
@@ -14,7 +15,8 @@ const enlaces = [
 ];
 export default function DocenteLayout() {
   const [compacto, setCompacto] = useState(false);
-  return <div className={`docente-layout${compacto ? " docente-layout--compacto" : ""}`}>
+  return <div className={`docente-layout agora-gestion${compacto ? " docente-layout--compacto" : ""}`}>
+    <CabeceraPanel />
     <aside className="docente-sidebar">
       <div className="docente-marca"><GraduationCap size={31} aria-hidden="true" /><div><strong>ÁGORA</strong><small>Acompañar para crecer</small></div></div>
       <button type="button" className="docente-contraer" aria-label={compacto ? "Expandir menú" : "Contraer menú"} aria-expanded={!compacto} onClick={() => setCompacto(v => !v)}>{compacto ? <ChevronRight size={18} /> : <ChevronLeft size={18} />}</button>
@@ -22,7 +24,6 @@ export default function DocenteLayout() {
 
     </aside>
     <div className="docente-cuerpo">
-      <CabeceraPanel />
       <main className="docente-contenido experiencia-alumno"><Outlet /></main>
     </div>
   </div>;

@@ -1,0 +1,12 @@
+/* Controles y legibilidad comunes, conservando los colores de cada espacio. */
+:root{--agora-foco:#94742d;--agora-radio-control:10px}
+:where(button,a,input,select,textarea,summary):focus-visible{outline:3px solid var(--agora-foco);outline-offset:3px}
+:where(main,.acceso-agora__formulario) :is(input,select,textarea){font:inherit;border-radius:var(--agora-radio-control);max-width:100%}
+:where(main) :is(button,input,select){min-height:40px}
+:where(main) :is(button,a){touch-action:manipulation}
+:where(main) :is(p,li){line-height:1.65}
+:where(main) :is(button):disabled{cursor:not-allowed}
+:where(main) [role=alert]{border-left:4px solid #8a294d;padding:12px 16px;background:#fff5f7;border-radius:8px;color:#65203a}
+:where(main) [role=status]{overflow-wrap:anywhere}
+@media(prefers-reduced-motion:reduce){*,*::before,*::after{animation-duration:.01ms!important;animation-iteration-count:1!important;transition-duration:.01ms!important;scroll-behavior:auto!important}}
+@media(max-width:600px){:where(main) :is(input,select,textarea){font-size:16px}:where(main) :is(h1,h2,h3){overflow-wrap:anywhere}}

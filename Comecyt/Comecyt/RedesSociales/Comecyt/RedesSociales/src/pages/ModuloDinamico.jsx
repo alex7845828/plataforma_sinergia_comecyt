@@ -1,3 +1,4 @@
+import TutorIA from '../Components/TutorIA';
 import { lazy, Suspense, useEffect, useState } from "react";
 import { Link, Navigate, useParams, useNavigate } from "react-router-dom";
 import { useAuth } from "../context/auth";
@@ -81,6 +82,7 @@ function Leccion({ modulo, tema }) {
             <Suspense fallback={<div>Cargando lección...</div>}>
                 <Componente onComplete={manejarRetoCompletado} navigate={navigate} moduloId={moduloId} numContenido={numContenido} numeroModulo={modulo.numero} tituloModulo={modulo.titulo} vistaPrevia={acceso.vistaPrevia} />
             </Suspense>
+            <TutorIA moduloId={moduloId} numero={numContenido} evaluacion={tema.evaluacion === true} />
             {esUltimaLeccion && temaCompletado && !acceso.vistaPrevia && (
                 <div style={{ display: "grid", justifyContent: "center", marginTop: 24 }}>
                     <DescargarConstancia moduloId={moduloId} />

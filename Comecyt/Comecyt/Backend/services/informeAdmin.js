@@ -1,3 +1,4 @@
+import { alumnosAsignados } from './alcanceDocente.js';
 import { describirEstadoCurso } from "./estadoCurso.js";
 import { normalizarAvance } from './avance.js';
 
@@ -58,7 +59,7 @@ export function construirInforme({ alumnos, docentes, modulos, contenidos, compl
       actualizado_en: new Date().toISOString(), criterio_avance: 'Lecciones completadas; promedio por módulo entre alumnos con actividad.' } };
 }
 
-export async function cargarInformeAdmin(db) {
+export async function cargarInformeAdmin(db, docenteId = null) {
   const [alumnos] = await db.query('SELECT alumno_id, nombre, apellido, correo, telefono FROM ALUMNO ORDER BY alumno_id');
   const [docentes] = await db.query('SELECT docente_id FROM DOCENTE');
   const [modulos] = await db.query('SELECT modulo_id, titulo, descripcion, total_contenidos FROM MODULO ORDER BY (modulo_id = 5), modulo_id');
@@ -70,7 +71,12 @@ export async function cargarInformeAdmin(db) {
     FROM CERTIFICADO c LEFT JOIN ALUMNO a ON a.alumno_id = c.alumno_id
     LEFT JOIN MODULO m ON m.modulo_id = c.modulo_id
     ORDER BY c.fecha_emision DESC, c.certificado_id DESC`);
-  return construirInforme({ alumnos, docentes, modulos, contenidos, completados, guardados, certificados });
+  const asignados = docenteId === null ? null : new Set(await alumnosAsignados(db,docenteId));
+  const visibles = asignados ? alumnos.filter(a=>asignados.has(a.alumno_id)) : alumnos;
+  const correos = new Set(visibles.map(a=>a.correo));
+  return construirInforme({ alumnos:visibles, docentes, modulos, contenidos,
+    completados:completados.filter(c=>correos.has(c.correo)), guardados:guardados.filter(c=>correos.has(c.correo)),
+    certificados:asignados?certificados.filter(c=>asignados.has(c.alumno_id)):certificados });
 }
 
 export async function consultarInformeAdmin(pool) {

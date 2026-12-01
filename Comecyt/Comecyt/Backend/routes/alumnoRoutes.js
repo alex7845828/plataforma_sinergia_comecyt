@@ -1,3 +1,4 @@
+import { validarRegistro } from '../middleware/validarRegistro.js';
 // routes/alumno.routes.js
 import express from "express";
 import {
@@ -20,7 +21,7 @@ import { consultarEvaluacionGuiada, enviarEvaluacionGuiada } from "../controller
 const router = express.Router();
 
 // --- RUTA DE REGISTRO - NUEVOS ALUMNOS ---
-router.post("/registrar", registrarAlumno);
+router.post("/registrar", validarRegistro, registrarAlumno);
 router.use(verifyToken, verifyAlumno, alumnoActual);
 
 // --- RUTAS DE CONSULTA ---

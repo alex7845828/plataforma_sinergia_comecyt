@@ -77,3 +77,5 @@
   .perfil-experiencia .panel-alumno__datos { grid-template-columns:minmax(0,1fr); }
   .perfil-titulo { align-items:flex-start; }
 }
+
+.plan-personal{display:grid;gap:16px}.plan-personal label{display:grid;gap:8px}.plan-personal :is(select,textarea){font:inherit;border:1px solid #cbd9ce;border-radius:10px;padding:12px;max-width:100%;width:100%;background:white;color:#183d32}.plan-personal__opciones{display:grid;grid-template-columns:1fr 1fr;gap:18px}.plan-personal__favoritos{display:grid;grid-template-columns:1fr 1fr;gap:12px;padding:16px 0}.plan-personal__favoritos label{display:flex;align-items:center;gap:8px}.plan-personal nav{display:flex;gap:10px;flex-wrap:wrap}.plan-personal nav a{color:#195744;border:1px solid #cbd9ce;padding:8px 12px;border-radius:20px}.plan-personal progress{width:100%;accent-color:#195744}.plan-personal textarea{resize:vertical}.plan-personal summary{cursor:pointer;color:#195744;font-weight:600}@media(max-width:600px){.plan-personal__opciones,.plan-personal__favoritos{grid-template-columns:1fr}}

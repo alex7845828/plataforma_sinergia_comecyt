@@ -102,8 +102,8 @@ export async function obtenerLeccion(req, res) {
   }
 
   const vista_previa = modulosVistaPrevia(req).includes(leccion.modulo_id);
+  const completadas = await cargarAvance(pool, correo, leccion.modulo_id, leccion.total_contenidos);
   if (!vista_previa && leccion.numero > 1) {
-    const completadas = await cargarAvance(pool, correo, leccion.modulo_id, leccion.total_contenidos);
     if (!completadas.has(leccion.numero) && Array.from({ length: leccion.numero - 1 }, (_, i) => i + 1).some(n => !completadas.has(n))) {
       return res.status(403).json({ error: "Completa la lección anterior primero" });
     }

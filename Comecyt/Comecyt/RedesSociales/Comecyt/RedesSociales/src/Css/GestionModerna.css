@@ -1,0 +1,107 @@
+/* Lenguaje visual compartido por los espacios de gestión de ÁGORA. */
+.agora-gestion { background: #f6f8f4; color: #18312a; }
+.agora-gestion :is(.admin-content, .docente-contenido) { background: #f6f8f4; padding: clamp(20px, 3vw, 42px); }
+.agora-gestion :is(.admin-page, .docente-page) { max-width: 1440px; }
+.agora-gestion :is(.admin-sidebar, .docente-sidebar) { width: 210px; flex-basis: 210px; padding: 30px 14px; background: #133d32; }
+.agora-gestion :is(.admin-sidebar__marca, .docente-marca) { display: none; }
+.agora-gestion .admin-sidebar__etiqueta { color: #c4d6b4; font-size: 9px; letter-spacing: 1.8px; margin-bottom: 20px; }
+.agora-gestion :is(.admin-sidebar a, .docente-sidebar nav a) { font-size: 12px; font-weight: 500; padding: 13px 14px; border-radius: 11px; min-height: 46px; border: 1px solid transparent; gap: 10px; }
+.agora-gestion :is(.admin-sidebar a, .docente-sidebar nav a) svg { width: 17px; }
+.agora-gestion :is(.admin-sidebar a.active, .docente-sidebar nav a.active) { background: #d8edb4; color: #133d32; border-color: #e2f0c8; box-shadow: 0 4px 12px #0d2d2520; }
+.agora-gestion .admin-sidebar__nota { border-top: 1px solid #ffffff16; margin-top: 36px; padding: 24px 10px; }
+.agora-gestion .admin-sidebar__nota strong { font-size: 11px; }
+.agora-gestion .admin-sidebar__nota p { font-size: 11px; }
+.docente-layout.agora-gestion { display: grid; grid-template-columns: 210px minmax(0, 1fr); grid-template-rows: auto 1fr; }
+.docente-layout.agora-gestion > .cabecera-panel { grid-column: 1 / -1; grid-row: 1; }
+.docente-layout.agora-gestion .docente-cuerpo { display: contents; }
+.docente-layout.agora-gestion .docente-sidebar { grid-column: 1; grid-row: 2; width: auto; }
+.docente-layout.agora-gestion .docente-contenido { grid-column: 2; grid-row: 2; }
+.docente-layout.agora-gestion.docente-layout--compacto { grid-template-columns: 80px minmax(0, 1fr); }
+.docente-layout.agora-gestion.docente-layout--compacto .docente-sidebar { width: auto; }
+.agora-gestion .gestion-saludo { margin-bottom: 25px; }
+.agora-gestion .gestion-saludo > p { font-size: 10px; letter-spacing: 1.7px; color: #617a62; font-weight: 700; margin-bottom: 12px; }
+.agora-gestion .gestion-saludo h1 { font-size: clamp(28px, 3vw, 42px); font-weight: 650; letter-spacing: -1.3px; margin-bottom: 10px; line-height: 1.2; overflow-wrap: anywhere; }
+.agora-gestion .gestion-saludo h1 span { color: #7f9d51; }
+.agora-gestion .gestion-saludo > div { color: #637569; font-size: 14px; line-height: 1.6; }
+.agora-gestion .docente-page.gestion-inicio { gap: 26px; }
+.agora-gestion .docente-page .gestion-saludo { margin-bottom: 0; }
+.agora-gestion .gestion-inicio .experiencia-portada { min-height: 275px; border-radius: 25px; padding: clamp(26px, 3vw, 38px); background: radial-gradient(ellipse at 10% 0%, #2f6950, transparent 70%), #133d32; border-color: #315a44; }
+.agora-gestion .gestion-inicio .experiencia-portada__texto { max-width: 62%; }
+.agora-gestion .gestion-inicio .experiencia-portada__texto > h2 { font-size: clamp(26px, 2.7vw, 38px); font-weight: 550; color: white; line-height: 1.17; letter-spacing: -1px; }
+.agora-gestion .gestion-inicio .experiencia-portada__texto > p:not(.experiencia-etiqueta) { color: #d4e4d6; font-size: 13px; max-width: 420px; line-height: 1.7; margin-top: 14px; }
+.agora-gestion .gestion-inicio .experiencia-portada__imagen { left: auto; right: 22px; top: 22px; width: 34%; height: calc(100% - 44px); border-radius: 17px; opacity: .68; }
+.agora-gestion .gestion-inicio .experiencia-portada::after { background: linear-gradient(90deg, #133d3200 55%, #133d3225); }
+.agora-gestion .gestion-inicio .experiencia-etiqueta { color: #d8edb4; font-size: 10px; letter-spacing: 1.3px; }
+.agora-gestion :is(.admin-bienvenida__sello, .docente-portada__sello) { display: none; }
+.agora-gestion .gestion-inicio .experiencia-boton--claro { min-height: 46px; padding: 12px 18px; border-radius: 12px; font-size: 12px; margin-top: 22px; }
+.agora-gestion .admin-vistas { border-color: #dce5d8; background: #eaf0e5; padding: 4px; border-radius: 12px; margin-bottom: 14px; }
+.agora-gestion .admin-vistas button { font-size: 12px; border-radius: 9px; }
+.agora-gestion .admin-vistas button[aria-pressed=true] { color: #195744; background: white; box-shadow: 0 2px 6px #173b3212; }
+.agora-gestion :is(.admin-actualizacion, .docente-actualizacion) { font-size: 11px; color: #72826d; gap: 12px; padding: 0 0 16px; }
+.agora-gestion .docente-actualizacion { padding: 0; }
+.agora-gestion .admin-seccion-titulo { margin: 26px 0 16px; }
+.agora-gestion :is(.admin-seccion-titulo h2, .docente-seccion-titulo h2) { font-size: 20px; font-weight: 600; letter-spacing: -.5px; }
+.agora-gestion :is(.admin-seccion-titulo > span, .docente-seccion-titulo > span) { font-size: 12px; color: #6b7b6e; }
+.agora-gestion :is(.admin-cards-grid, .docente-cifras) { gap: 16px; grid-template-columns: repeat(4, minmax(0, 1fr)); }
+.agora-gestion :is(.admin-estadistica, .docente-cifra) { border: 1px solid #e0e7dc; border-radius: 17px; box-shadow: 0 3px 12px #173b3205; background: #fff; }
+.agora-gestion :is(.admin-estadistica__portada, .docente-cifra__portada) { display: flex; flex-direction: row; align-items: center; gap: 14px; min-height: 130px; padding: 22px; background: #fff; color: #18312a; }
+.agora-gestion :is(.admin-estadistica__portada, .docente-cifra__portada)::after { display: none; }
+.agora-gestion :is(.admin-estadistica__icono, .docente-cifra__portada > span) { position: static; display: grid; place-items: center; flex-shrink: 0; width: 44px; height: 44px; border: 1px solid #e4eddb; border-radius: 13px; background: #eef4e9; color: #426c45; }
+.agora-gestion :is(.admin-estadistica h3, .docente-cifra h2) { color: #64776a; font-size: 11px; font-weight: 500; }
+.agora-gestion :is(.admin-estadistica strong, .docente-cifra strong) { color: #18312a; font-size: 29px; font-weight: 650; margin-top: 8px; }
+.agora-gestion :is(.admin-estadistica > button, .docente-cifra > a) { min-height: 44px; padding: 12px 20px; border-top: 1px solid #edf1e8; font-size: 11px; background: #fafcf8; }
+.agora-gestion :is(.admin-card, .experiencia-tarjeta, .tabla-wrapper, .perfil-card) { border-color: #e0e7dc; border-radius: 18px; box-shadow: 0 3px 12px #173b3205; }
+.agora-gestion :is(.admin-header, .docente-header) { background: transparent; border: 0; border-bottom: 1px solid #dde6d7; border-radius: 0; padding: 4px 0 24px; }
+.agora-gestion :is(.admin-header h1, .docente-header h1) { font-size: clamp(26px, 2.6vw, 36px); font-weight: 600; }
+.agora-gestion :is(.admin-table, .tabla-alumnos, .tabla-docentes, .docente-tabla) thead { background: #f1f5ec; color: #54704f; }
+.agora-gestion :is(.admin-table, .tabla-alumnos, .tabla-docentes, .docente-tabla) th { font-size: 11px; letter-spacing: .2px; }
+.agora-gestion :is(.admin-table, .tabla-alumnos, .tabla-docentes, .docente-tabla) :is(th, td) { padding: 16px; border-color: #e7ece2; }
+.agora-gestion :is(.admin-table, .tabla-alumnos, .tabla-docentes, .docente-tabla) tbody tr:nth-child(even) { background: #fbfcf9; }
+.agora-gestion :is(.admin-table, .tabla-alumnos, .tabla-docentes, .docente-tabla) tbody tr:hover { background: #f0f5ea; }
+.agora-gestion :is(.btn-primary, .btn-secondary, .btn-editar, .btn-guardar, .docente-boton) { border-radius: 11px; font-size: 12px; }
+.agora-gestion :is(input, select, textarea) { border-radius: 11px; border-color: #dce5d8; }
+.agora-gestion .docente-cursos { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+.agora-gestion .docente-curso { border-color: #e0e6db; border-radius: 18px; }
+.agora-gestion .docente-curso__portada { min-height: 160px; padding: 0; }
+.agora-gestion .docente-curso__portada::after { background: linear-gradient(180deg, #12382220, transparent 65%); }
+.agora-gestion .docente-curso__detalle h3 { color: #204832; font-size: 17px; line-height: 1.4; font-weight: 650; }
+.agora-gestion .docente-curso__detalle { padding: 21px; gap: 14px; }
+.agora-gestion progress::-webkit-progress-value { background: #7f9e61; }
+.agora-gestion progress::-moz-progress-bar { background: #7f9e61; }
+.agora-gestion .docente-ranking li > span { background: #edf3e6; color: #577244; }
+.agora-gestion .perfil-admin-root { max-width: 1000px; }
+.agora-gestion .perfil-admin-root .perfil-card { padding: clamp(24px, 4vw, 42px); }
+.agora-gestion .perfil-info { background: #f6f9f2; border: 1px solid #e2eadb; border-radius: 14px; padding: 22px; }
+.agora-gestion .docente-perfil-portada { border-radius: 24px; min-height: 220px; }
+@media (max-width: 1200px) {
+  .agora-gestion :is(.admin-cards-grid, .docente-cifras) { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .agora-gestion .docente-cursos { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+@media (max-width: 900px) {
+  .docente-layout.agora-gestion, .docente-layout.agora-gestion.docente-layout--compacto { display: flex; flex-direction: column; }
+  .docente-layout.agora-gestion .docente-cuerpo { display: contents; }
+  .agora-gestion :is(.admin-sidebar, .docente-sidebar) { width: 100%; flex-basis: auto; padding: 8px 12px; }
+  .agora-gestion .admin-sidebar__nota { display: none; }
+  .agora-gestion :is(.admin-sidebar a, .docente-sidebar nav a) { justify-content: center; flex-direction: column; gap: 5px; padding: 9px 4px; font-size: 11px; border-radius: 8px; text-align: center; }
+  .agora-gestion .admin-sidebar ul { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+  .agora-gestion .docente-sidebar nav { grid-template-columns: repeat(5, minmax(0, 1fr)); }
+  .agora-gestion :is(.admin-content, .docente-contenido) { padding: 20px; }
+}
+@media (max-width: 600px) {
+  .agora-gestion .gestion-inicio .experiencia-portada { padding: 26px; min-height: 270px; border-radius: 19px; }
+  .agora-gestion .gestion-inicio .experiencia-portada__texto { max-width: 100%; }
+  .agora-gestion .gestion-inicio .experiencia-portada__imagen { display: none; }
+  .agora-gestion .gestion-inicio .experiencia-portada__texto > h2 { font-size: 28px; }
+  .agora-gestion :is(.admin-content, .docente-contenido) { padding: 20px 16px 40px; }
+  .agora-gestion :is(.admin-cards-grid, .docente-cifras) { gap: 12px; }
+  .agora-gestion :is(.admin-estadistica__portada, .docente-cifra__portada) { padding: 16px; gap: 10px; min-height: 120px; flex-direction: column; align-items: flex-start; }
+  .agora-gestion :is(.admin-estadistica__icono, .docente-cifra__portada > span) { width: 36px; height: 36px; }
+  .agora-gestion :is(.admin-estadistica > button, .docente-cifra > a) { padding: 12px 14px; }
+  .agora-gestion .docente-cursos { grid-template-columns: minmax(0, 1fr); }
+  .agora-gestion :is(.admin-seccion-titulo, .docente-seccion-titulo) { align-items: flex-start; }
+  .agora-gestion .docente-sidebar nav a { font-size: 10px; }
+  .agora-gestion .admin-vistas button { padding: 10px 12px; font-size: 11px; }
+}
+
+.agora-gestion .admin-dashboard .admin-vistas { background: #eaf0e5; border-color: #dce5d8; }
+.agora-gestion .admin-dashboard > .admin-actualizacion { margin-top: 26px; padding-top: 18px; padding-bottom: 0; border-top: 1px solid #dde6d7; }

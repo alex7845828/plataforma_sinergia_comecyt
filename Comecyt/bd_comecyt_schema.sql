@@ -53,6 +53,7 @@ CREATE TABLE `ALUMNO` (
   `telefono` varchar(20) DEFAULT NULL,
   `progreso_m4` int(11) DEFAULT 0,
   `progreso_m5` int(11) DEFAULT 0,
+  `avatar` varchar(255) DEFAULT NULL,
   PRIMARY KEY (`alumno_id`),
   UNIQUE KEY `correo` (`correo`)
 ) ENGINE=InnoDB AUTO_INCREMENT=48 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci;
@@ -327,6 +328,27 @@ CREATE TABLE `usuarios` (
   UNIQUE KEY `correo` (`correo`)
 ) ENGINE=InnoDB AUTO_INCREMENT=14 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci;
 /*!40101 SET character_set_client = @saved_cs_client */;
+
+
+-- Seguimiento verificable de evaluaciones (estructura, sin datos personales).
+CREATE TABLE IF NOT EXISTS intentos_evaluacion (
+    solicitud_id CHAR(36) NOT NULL PRIMARY KEY,
+    alumno_id INT NOT NULL, evaluacion_id INT NOT NULL, resultado_id INT NOT NULL,
+    respuestas_hash CHAR(64) NOT NULL, creado_en TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+    UNIQUE KEY resultado_unico (resultado_id),
+    FOREIGN KEY (resultado_id) REFERENCES RESULTADO(resultado_id) ON DELETE CASCADE,
+    FOREIGN KEY (alumno_id) REFERENCES ALUMNO(alumno_id) ON DELETE CASCADE,
+    FOREIGN KEY (evaluacion_id) REFERENCES EVALUACION(evaluacion_id) ON DELETE CASCADE
+  ) ENGINE=InnoDB;
+CREATE TABLE IF NOT EXISTS ampliaciones_evaluacion (
+    ampliacion_id INT NOT NULL AUTO_INCREMENT PRIMARY KEY,
+    alumno_id INT NOT NULL, evaluacion_id INT NOT NULL,
+    responsable VARCHAR(255) NOT NULL, rol VARCHAR(20) NOT NULL,
+    motivo VARCHAR(500) NOT NULL, fecha TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+    FOREIGN KEY (alumno_id) REFERENCES ALUMNO(alumno_id) ON DELETE CASCADE,
+    FOREIGN KEY (evaluacion_id) REFERENCES EVALUACION(evaluacion_id) ON DELETE CASCADE
+  ) ENGINE=InnoDB;
+
 /*!40103 SET TIME_ZONE=@OLD_TIME_ZONE */;
 
 /*!40101 SET SQL_MODE=@OLD_SQL_MODE */;

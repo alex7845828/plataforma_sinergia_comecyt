@@ -1,3 +1,7 @@
+import { limitarAcceso } from '../middleware/limitarAcceso.js';
+import { versionSesion } from '../services/alcanceDocente.js';
+import recuperacionRoutes from './recuperacion.js';
+import { validarRegistro } from '../middleware/validarRegistro.js';
 import { JWT_SECRET } from "../config/seguridad.js";
 console.log('🔥 [AUTH.JS] ARCHIVO CARGANDO...');
 
@@ -18,6 +22,8 @@ import {
 import { verifyToken, verifyAdmin } from "../middleware/auth.js";
 
 const router = express.Router();
+router.use(recuperacionRoutes);
+router.use(["/login", "/login-universal", "/login/docente"], limitarAcceso({ limite: 300 }));
 
 console.log('🔥 [AUTH ROUTES] Cargando rutas de auth...');
 
@@ -28,12 +34,15 @@ router.get('/test', (req, res) => {
 });
 
 // ✅ REGISTRO - Guarda en la tabla correcta según el rol
-router.post('/registrar', async (req, res) => {
+router.post('/registrar', (req,res,next) => ['admin','docente'].includes(req.body?.rol) ? res.status(403).json({ message: 'Las cuentas docentes y administrativas se gestionan desde administración.' }) : validarRegistro(req,res,next), async (req, res) => {
     try {
-        const { nombre, apellido, correo, contraseña, rol, telefono } = req.body;
+        const { contraseña, rol, telefono } = req.body;
+        const nombre = typeof req.body.nombre === 'string' ? req.body.nombre.trim() : '';
+        const apellido = typeof req.body.apellido === 'string' ? req.body.apellido.trim() : '';
+        const correo = typeof req.body.correo === 'string' ? req.body.correo.trim().toLowerCase() : '';
 
         if (rol === 'admin') {
-            return res.status(403).json({ message: 'El registro de administradores está deshabilitado.' });
+            return res.status(403).json({ message: 'Las cuentas docentes y administrativas se gestionan desde administración.' });
         }
         if (!['alumno', 'docente'].includes(rol)) {
             return res.status(400).json({ message: 'Rol no válido' });
@@ -41,7 +50,7 @@ router.post('/registrar', async (req, res) => {
 
         console.log('📝 [REGISTRO] Datos recibidos:', { correo, rol, telefono });
 
-        if (!nombre || !apellido || !correo || !contraseña || !rol) {
+        if (!nombre || !apellido || !correo || typeof contraseña !== "string" || !contraseña || !rol) {
             return res.status(400).json({ message: 'Todos los campos son obligatorios' });
         }
 
@@ -86,16 +95,14 @@ router.post('/registrar', async (req, res) => {
     } catch (error) {
         console.error('💥 [REGISTRO] Error completo:', error);
         console.error('💥 [REGISTRO] SQL Message:', error.sqlMessage);
-        res.status(500).json({
-            message: 'Error al registrar usuario',
-            detail: error.sqlMessage
-        });
+        res.status(error.code === 'ER_DUP_ENTRY' ? 409 : 500).json({ message: error.code === 'ER_DUP_ENTRY' ? 'El correo ya está registrado' : 'Error al registrar usuario' });
     }
 });
 
 // ✅ LOGIN PRINCIPAL - Busca en usuarios, DOCENTE, ADMINISTRADOR y ALUMNO
-router.post("/login", async (req, res) => {
-    const { correo, contraseña, rol } = req.body;
+router.post(["/login", "/login-universal"], async (req, res) => {
+    const { contraseña, rol } = req.body;
+    const correo = typeof req.body.correo === "string" ? req.body.correo.trim().toLowerCase() : req.body.correo;
 
     if (typeof correo !== 'string' || typeof contraseña !== 'string' || !correo || !contraseña) {
         return res.status(400).json({ error: 'Usuario y contraseña son obligatorios' });
@@ -119,13 +126,8 @@ router.post("/login", async (req, res) => {
         }
         let user = null;
 
-        // ✅ CORREGIDO: Usa alumno_id como id porque así está tu tabla usuarios
-        let [users] = await pool.query("SELECT alumno_id as id, nombre, apellido, correo, contraseña, rol, 'usuario' as tabla FROM usuarios WHERE correo =?", [correo]);
-
-        if (users.length > 0) {
-            user = users[0];
-            console.log("✅ Usuario encontrado en usuarios:", user.correo, "Rol:", user.rol);
-        }
+        let [users] = await pool.query("SELECT alumno_id as id, nombre, apellido, correo, contraseña, 'alumno' as rol, 'ALUMNO' as tabla FROM ALUMNO WHERE correo = ?", [correo]);
+        if (users.length) user = users[0];
 
         // 2. Si no está, buscar en DOCENTE
         if (!user) {
@@ -174,16 +176,8 @@ router.post("/login", async (req, res) => {
             return res.status(401).json({ error: "Credenciales inválidas" });
         }
 
-        if (user.tabla === 'usuario' && ['alumno', 'docente'].includes(user.rol)) {
-            const tabla = user.rol === 'alumno' ? 'ALUMNO' : 'DOCENTE';
-            const campo = user.rol === 'alumno' ? 'alumno_id' : 'docente_id';
-            const [[canonica]] = await pool.query(`SELECT ${campo} AS id FROM ${tabla} WHERE correo = ?`, [user.correo]);
-            if (!canonica) return res.status(403).json({ error: 'La cuenta requiere sincronización antes de ingresar.' });
-            user.id = canonica.id;
-        }
-
         const token = jwt.sign(
-            { id: user.id, rol: user.rol, correo: user.correo },
+            { id: user.id, rol: user.rol, correo: user.correo, sesion_version: await versionSesion(pool,user.rol,user.id) },
             JWT_SECRET,
             { expiresIn: "24h" }
         );
@@ -208,58 +202,8 @@ router.post("/login", async (req, res) => {
     }
 });
 
-// ✅ LOGIN UNIVERSAL - Para miles de usuarios sin expiración
-router.post('/login-universal', async (req, res) => {
-    try {
-        const { correo, contraseña } = req.body;
-
-        const [users] = await pool.query(
-            'SELECT * FROM usuarios WHERE correo =? AND activo = 1',
-            [correo]
-        );
-
-        if (users.length === 0) {
-            return res.status(401).json({ message: 'Credenciales incorrectas' });
-        }
-
-        const user = users[0];
-        if (user.rol === 'admin') {
-            return res.status(401).json({ message: 'Utiliza el acceso de administrador.' });
-        }
-        const validPassword = await bcrypt.compare(contraseña, user.contraseña);
-        if (!validPassword) {
-            return res.status(401).json({ message: 'Credenciales incorrectas' });
-        }
-
-        const token = jwt.sign(
-            {
-                id: user.id,
-                rol: user.rol,
-                correo: user.correo,
-                nombre: user.nombre
-            },
-            JWT_SECRET
-        );
-
-        res.json({
-            token,
-            user: {
-                id: user.id,
-                nombre: user.nombre,
-                apellido: user.apellido,
-                correo: user.correo,
-                rol: user.rol
-            },
-            role: user.rol
-        });
-    } catch (error) {
-        console.error('Error login universal:', error);
-        res.status(500).json({ message: 'Error en el servidor' });
-    }
-});
-
 // TUS RUTAS ORIGINALES - NO LAS QUITÉ
-router.post('/login/docente', loginDocente);
+router.post('/login/docente', (req,res,next) => { req.body.rol='docente';req.url='/login';router.handle(req,res,next); });
 
 console.log('🔥 [AUTH ROUTES] POST /login/docente registrado');
 
@@ -270,33 +214,8 @@ router.get('/admin/usuarios', verifyToken, verifyAdmin, getAllUsers);
 router.delete('/admin/usuarios/:id', verifyToken, verifyAdmin, deleteUser);
 
 // RUTAS TEMPORALES
-router.get('/fix-docente', async (req, res) => {
-    try {
-        const nuevoHash = await bcrypt.hash('123456', 10);
-        const [result] = await pool.query(
-            `UPDATE DOCENTE SET contraseña =? WHERE correo = 'saulmartinez@ejemplo.com'`,
-            [nuevoHash]
-        );
-        const check = await bcrypt.compare('123456', nuevoHash);
-        console.log('🔧 [FIX-DOCENTE] Filas afectadas:', result.affectedRows);
-        res.json({ msg: 'Contraseña actualizada', password: '123456', test: check, filas_afectadas: result.affectedRows });
-    } catch (error) {
-        res.status(500).json({ error: error.message });
-    }
-});
-
-router.get('/fix-admin', (req, res) => res.status(410).json({ error: 'Esta ruta ya no está disponible.' }));
-
-router.get('/fix-saul', async (req, res) => {
-    try {
-        const nuevoHash = await bcrypt.hash('123456', 10);
-        const [result] = await pool.query(`UPDATE usuarios SET contraseña =? WHERE correo = 'saul@gmail.com' AND rol = 'alumno'`, [nuevoHash]);
-        if (result.affectedRows === 0) return res.status(404).json({ msg: 'No se encontró saul@gmail.com' });
-        res.json({ msg: 'Arreglado solo saul@gmail.com', correo: 'saul@gmail.com', password: '123456' });
-    } catch (error) {
-        res.status(500).json({ error: error.message });
-    }
-});
+router.get(['/fix-docente', '/fix-admin', '/fix-saul'], (req, res) =>
+    res.status(410).json({ error: 'Esta ruta ya no está disponible.' }));
 
 console.log('🔥 [AUTH ROUTES] Todas las rutas cargadas');
 

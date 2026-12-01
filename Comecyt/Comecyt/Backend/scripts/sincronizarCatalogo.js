@@ -28,7 +28,7 @@ try {
     }
 
     const [lecciones] = await db.query(
-      "SELECT numero FROM CONTENIDO WHERE modulo_id = ?", [modulo.id]
+      "SELECT numero, titulo, tipo FROM CONTENIDO WHERE modulo_id = ?", [modulo.id]
     );
     const numeros = new Set(lecciones.map(leccion => leccion.numero));
     if (numeros.size !== lecciones.length || [...numeros].some(numero => numero < 1 || numero > modulo.lecciones.length)) {
@@ -36,6 +36,12 @@ try {
     }
 
     console.log(`${modulo.id}. ${modulo.titulo} | ${numeros.size}/${modulo.lecciones.length} lecciones registradas`);
+    for (const actual of lecciones) {
+      const esperada = modulo.lecciones[actual.numero - 1];
+      if (actual.titulo !== esperada.nombre || actual.tipo !== (esperada.evaluacion ? "evaluacion" : "contenido")) {
+        console.log(`  Lección ${actual.numero}: título o tipo pendiente de sincronizar.`);
+      }
+    }
     if (!aplicar) continue;
     if (!actual) {
       await db.query("INSERT INTO MODULO (modulo_id, titulo, descripcion, total_contenidos) VALUES (?, ?, ?, ?)",
@@ -47,7 +53,15 @@ try {
 
     for (const [indice, leccion] of modulo.lecciones.entries()) {
       const numero = indice + 1;
-      if (numeros.has(numero)) continue;
+      if (numeros.has(numero)) {
+        const actual = lecciones.find(item => item.numero === numero);
+        const tipo = leccion.evaluacion ? "evaluacion" : "contenido";
+        if (actual.titulo !== leccion.nombre || actual.tipo !== tipo) {
+          await db.query("UPDATE CONTENIDO SET titulo = ?, tipo = ? WHERE modulo_id = ? AND numero = ?",
+            [leccion.nombre, tipo, modulo.id, numero]);
+        }
+        continue;
+      }
       await db.query("INSERT INTO CONTENIDO (modulo_id, numero, titulo, tipo) VALUES (?, ?, ?, ?)",
         [modulo.id, numero, leccion.nombre, leccion.evaluacion ? "evaluacion" : "contenido"]);
     }

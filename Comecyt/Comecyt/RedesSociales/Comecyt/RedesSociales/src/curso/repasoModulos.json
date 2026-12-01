@@ -1,0 +1,409 @@
+{
+  "1": {
+    "consejo": "Antes de enviar, revisa destinatario, asunto y archivos adjuntos.",
+    "conceptos": [
+      {
+        "palabra": "CORREO",
+        "definicion": "Mensaje digital que se envía a una dirección electrónica."
+      },
+      {
+        "palabra": "ASUNTO",
+        "definicion": "Texto breve que anticipa el contenido de un mensaje."
+      },
+      {
+        "palabra": "ADJUNTO",
+        "definicion": "Archivo que acompaña un mensaje."
+      },
+      {
+        "palabra": "ETIQUETA",
+        "definicion": "Categoría para organizar y encontrar mensajes."
+      }
+    ],
+    "caso": {
+      "pregunta": "Vas a enviar un documento a una persona nueva. ¿Qué haces antes de enviarlo?",
+      "opciones": [
+        "Reviso la dirección, el asunto y el archivo adjunto.",
+        "Lo envío sin asunto para ir más rápido.",
+        "Comparto mi contraseña para que lo descargue."
+      ],
+      "correcta": 0,
+      "explicacion": "Revisar estos tres elementos reduce errores y evita enviar archivos a otra persona."
+    },
+    "historia": {
+      "fecha": "2004",
+      "texto": "Gmail se presenta el 1 de abril de 2004 e incorpora búsqueda y conversaciones agrupadas.",
+      "fuente": "https://blog.google/products-and-platforms/products/gmail/hitting-send-on-the-next-15-years-of-gmail/"
+    },
+    "practica": "Redacta, sin enviarlo, un correo con un asunto claro y un saludo."
+  },
+  "2": {
+    "consejo": "Una captura de pago no sustituye la confirmación en tu propia cuenta.",
+    "conceptos": [
+      {
+        "palabra": "PERFIL",
+        "definicion": "Espacio con la información y publicaciones de una persona."
+      },
+      {
+        "palabra": "PAGINA",
+        "definicion": "Presencia de una organización o negocio en Facebook."
+      },
+      {
+        "palabra": "GRUPO",
+        "definicion": "Espacio donde una comunidad conversa sobre un interés."
+      },
+      {
+        "palabra": "VENTA",
+        "definicion": "Intercambio de un producto por un pago acordado."
+      }
+    ],
+    "caso": {
+      "pregunta": "Alguien dice que ya pagó tu producto y te envía una captura. ¿Qué conviene hacer?",
+      "opciones": [
+        "Entregarlo porque la captura es suficiente.",
+        "Comprobar el ingreso desde mi propia aplicación bancaria.",
+        "Abrir cualquier enlace que mande para liberar el dinero."
+      ],
+      "correcta": 1,
+      "explicacion": "Verifica el dinero en tu cuenta y acuerda una entrega segura; no confíes solo en una imagen."
+    },
+    "historia": {
+      "fecha": "2016",
+      "texto": "Facebook presenta Marketplace como un espacio para comprar y vender en la comunidad.",
+      "fuente": "https://about.fb.com/news/2016/10/introducing-marketplace-buy-and-sell-with-your-local-community/"
+    },
+    "practica": "Escribe una descripción de venta con precio, estado y condiciones de entrega."
+  },
+  "3": {
+    "consejo": "Los códigos de verificación son privados, aunque alguien diga trabajar en soporte.",
+    "conceptos": [
+      {
+        "palabra": "CATALOGO",
+        "definicion": "Lista de productos o servicios que un negocio muestra."
+      },
+      {
+        "palabra": "ESTADO",
+        "definicion": "Publicación temporal que compartes con tus contactos."
+      },
+      {
+        "palabra": "ETIQUETA",
+        "definicion": "Marca para organizar conversaciones de un negocio."
+      },
+      {
+        "palabra": "MENSAJE",
+        "definicion": "Contenido que envías a otra persona por el chat."
+      }
+    ],
+    "caso": {
+      "pregunta": "Te piden el código de registro de WhatsApp para darte un premio. ¿Qué respondes?",
+      "opciones": [
+        "Lo comparto si el premio parece real.",
+        "Lo publico para pedir ayuda.",
+        "No lo comparto y verifico el mensaje por otro medio."
+      ],
+      "correcta": 2,
+      "explicacion": "Un código de registro permite activar una cuenta; no se comparte con otras personas."
+    },
+    "historia": {
+      "fecha": "2018",
+      "texto": "WhatsApp presenta su aplicación Business para pequeños negocios con perfiles y herramientas de mensajería.",
+      "fuente": "https://blog.whatsapp.com/introducing-the-whats-app-business-app"
+    },
+    "practica": "Redacta un mensaje de bienvenida para un negocio imaginario."
+  },
+  "4": {
+    "consejo": "Antes de publicar, revisa qué información aparece en la imagen y quién podrá verla.",
+    "conceptos": [
+      {
+        "palabra": "HISTORIA",
+        "definicion": "Publicación temporal que permite compartir momentos."
+      },
+      {
+        "palabra": "REEL",
+        "definicion": "Formato de video corto de Instagram."
+      },
+      {
+        "palabra": "PERFIL",
+        "definicion": "Presentación de una cuenta y su contenido."
+      },
+      {
+        "palabra": "PRIVACIDAD",
+        "definicion": "Control sobre quién puede acceder a tu información."
+      }
+    ],
+    "caso": {
+      "pregunta": "Quieres publicar una foto donde se ve tu domicilio. ¿Qué haces?",
+      "opciones": [
+        "Oculto la información personal y reviso la audiencia.",
+        "La publico porque nadie ampliará la imagen.",
+        "Agrego mi ubicación exacta para dar contexto."
+      ],
+      "correcta": 0,
+      "explicacion": "Una publicación puede revelar más de lo que imaginas. Revisa imagen, ubicación y audiencia."
+    },
+    "historia": {
+      "fecha": "2016",
+      "texto": "Instagram incorpora Stories en agosto, ampliando las formas de compartir más allá del feed.",
+      "fuente": "https://en-gb.facebook.com/business/news/instagram/how-do-people-perceive-and-use-instagram-stories-and-feed/"
+    },
+    "practica": "Planea una publicación útil con una imagen y un texto que no expongan datos personales."
+  },
+  "5": {
+    "consejo": "Equivocarte en una práctica te muestra qué conviene repasar.",
+    "conceptos": [
+      {
+        "palabra": "RETO",
+        "definicion": "Actividad breve que pone a prueba una habilidad."
+      },
+      {
+        "palabra": "PISTA",
+        "definicion": "Ayuda que orienta sin resolver toda la actividad."
+      },
+      {
+        "palabra": "REPASO",
+        "definicion": "Revisión de un tema para recordarlo mejor."
+      },
+      {
+        "palabra": "INTENTO",
+        "definicion": "Oportunidad para probar una solución y aprender."
+      }
+    ],
+    "caso": {
+      "pregunta": "Respondes mal en una actividad de práctica. ¿Qué te ayuda más?",
+      "opciones": [
+        "Adivinar lo mismo sin leer nada.",
+        "Revisar la explicación y probar otra vez.",
+        "Pensar que ya no puedes aprender."
+      ],
+      "correcta": 1,
+      "explicacion": "La retroalimentación te permite entender el error y aplicar una estrategia diferente."
+    },
+    "historia": {
+      "fecha": "2010",
+      "texto": "Educaplay sitúa en 2010 el inicio de su trayectoria para compartir conocimiento mediante actividades.",
+      "fuente": "https://es.educaplay.com/quienes-somos.html"
+    },
+    "practica": "Explica con tus palabras un concepto que hayas descubierto al jugar."
+  },
+  "6": {
+    "consejo": "Verifica cuenta, monto y destinatario antes de confirmar un pago.",
+    "conceptos": [
+      {
+        "palabra": "SPEI",
+        "definicion": "Sistema de transferencias electrónicas entre instituciones financieras en México."
+      },
+      {
+        "palabra": "CLABE",
+        "definicion": "Identificador bancario de 18 dígitos utilizado para transferencias."
+      },
+      {
+        "palabra": "MONTO",
+        "definicion": "Cantidad de dinero que se va a pagar o transferir."
+      },
+      {
+        "palabra": "RECIBO",
+        "definicion": "Documento o registro que ayuda a comprobar una operación."
+      }
+    ],
+    "caso": {
+      "pregunta": "Vas a transferir dinero a una cuenta que acabas de recibir. ¿Qué revisas?",
+      "opciones": [
+        "Solo que el botón de enviar funcione.",
+        "El color del logotipo del banco.",
+        "Destinatario, cuenta y monto antes de confirmar."
+      ],
+      "correcta": 2,
+      "explicacion": "Una transferencia debe verificarse antes de autorizarse. Guarda el comprobante y revisa su estado."
+    },
+    "historia": {
+      "fecha": "2004",
+      "texto": "El SPEI inicia operaciones el 13 de agosto de 2004, según el Banco de México.",
+      "fuente": "https://www.banxico.org.mx/servicios/spei_-informacion-banco-mex.html"
+    },
+    "practica": "Usa datos ficticios para escribir una lista de comprobación antes de pagar."
+  },
+  "7": {
+    "consejo": "Ante un mensaje urgente, detente y verifica por un canal oficial.",
+    "conceptos": [
+      {
+        "palabra": "FRAUDE",
+        "definicion": "Engaño para obtener dinero o información."
+      },
+      {
+        "palabra": "RESPALDO",
+        "definicion": "Copia de información que ayuda a recuperarla."
+      },
+      {
+        "palabra": "CLAVE",
+        "definicion": "Secreto utilizado para proteger el acceso a una cuenta."
+      },
+      {
+        "palabra": "PHISHING",
+        "definicion": "Engaño que suplanta una identidad para obtener información."
+      }
+    ],
+    "caso": {
+      "pregunta": "Un mensaje amenaza con bloquear tu cuenta y pide entrar a un enlace. ¿Qué haces?",
+      "opciones": [
+        "Abro la aplicación oficial por mi cuenta para verificar.",
+        "Escribo mi contraseña en el enlace por precaución.",
+        "Reenvío el enlace a todos mis contactos."
+      ],
+      "correcta": 0,
+      "explicacion": "La urgencia es una señal para detenerte. Verifica desde la aplicación o el sitio oficial que tú conoces."
+    },
+    "historia": {
+      "fecha": "2023",
+      "texto": "CISA presenta Secure Our World, una campaña sobre hábitos cotidianos como reconocer phishing y proteger cuentas.",
+      "fuente": "https://content.govdelivery.com/accounts/USDHSCISA/bulletins/372a509"
+    },
+    "practica": "Escribe tres señales que te harían desconfiar de un mensaje."
+  },
+  "8": {
+    "consejo": "Comparte con el permiso mínimo necesario y revisa quién tiene acceso.",
+    "conceptos": [
+      {
+        "palabra": "CARPETA",
+        "definicion": "Contenedor que organiza archivos."
+      },
+      {
+        "palabra": "ENLACE",
+        "definicion": "Dirección que puede llevar a un archivo compartido."
+      },
+      {
+        "palabra": "PERMISO",
+        "definicion": "Nivel de acceso concedido a otra persona."
+      },
+      {
+        "palabra": "VERSION",
+        "definicion": "Estado guardado de un documento en un momento."
+      }
+    ],
+    "caso": {
+      "pregunta": "Una persona solo necesita leer un documento. ¿Qué permiso le das?",
+      "opciones": [
+        "Editor para que pueda hacer cualquier cambio.",
+        "Lector, si no necesita comentar ni editar.",
+        "Acceso público para que cualquiera lo cambie."
+      ],
+      "correcta": 1,
+      "explicacion": "El permiso de lectura permite consultar sin modificar. Revisa también la configuración del enlace."
+    },
+    "historia": {
+      "fecha": "2012",
+      "texto": "Google presenta Drive el 24 de abril para guardar, compartir y trabajar con archivos.",
+      "fuente": "https://developers.googleblog.com/introducing-google-drive-and-the-google-drive-sdk/"
+    },
+    "practica": "Diseña tres carpetas para organizar un proyecto y decide quién necesitaría acceso."
+  },
+  "9": {
+    "consejo": "Un perfil profesional es más útil cuando muestra ejemplos concretos y honestos.",
+    "conceptos": [
+      {
+        "palabra": "CONTACTO",
+        "definicion": "Persona con la que estableces una conexión profesional."
+      },
+      {
+        "palabra": "PERFIL",
+        "definicion": "Presentación de tu experiencia y tus habilidades."
+      },
+      {
+        "palabra": "EMPLEO",
+        "definicion": "Oportunidad de trabajo que puedes buscar y evaluar."
+      },
+      {
+        "palabra": "LOGRO",
+        "definicion": "Resultado concreto que demuestra lo que has hecho."
+      }
+    ],
+    "caso": {
+      "pregunta": "Una oferta de empleo te pide pagar para reservar la entrevista. ¿Qué haces?",
+      "opciones": [
+        "Pago inmediatamente para asegurar el puesto.",
+        "Comparto mis datos bancarios para que me conozcan.",
+        "Verifico la empresa y la oferta antes de continuar."
+      ],
+      "correcta": 2,
+      "explicacion": "Un cobro inesperado merece revisión. Confirma la identidad de la empresa por canales independientes."
+    },
+    "historia": {
+      "fecha": "2003",
+      "texto": "LinkedIn se lanza oficialmente el 5 de mayo de 2003 como una red profesional.",
+      "fuente": "https://careers.linkedin.com/WhyLinkedIn"
+    },
+    "practica": "Describe un logro usando una acción y un resultado, sin inventar experiencia."
+  },
+  "10": {
+    "consejo": "Antes de abordar, compara en la aplicación los datos del vehículo y del conductor.",
+    "conceptos": [
+      {
+        "palabra": "RUTA",
+        "definicion": "Trayecto previsto entre origen y destino."
+      },
+      {
+        "palabra": "PLACA",
+        "definicion": "Identificador del vehículo que debes comparar."
+      },
+      {
+        "palabra": "TARIFA",
+        "definicion": "Costo indicado o estimado de un servicio."
+      },
+      {
+        "palabra": "PEDIDO",
+        "definicion": "Solicitud de productos o servicios desde una aplicación."
+      }
+    ],
+    "caso": {
+      "pregunta": "Llega un vehículo con placas diferentes a las de la aplicación. ¿Qué haces?",
+      "opciones": [
+        "No abordo y uso las opciones de ayuda de la aplicación.",
+        "Subo si el conductor dice que cambió de coche.",
+        "Cierro la aplicación y hago el viaje fuera de ella."
+      ],
+      "correcta": 0,
+      "explicacion": "Los datos deben coincidir. Conserva la gestión del viaje dentro de la aplicación y verifica antes de abordar."
+    },
+    "historia": {
+      "fecha": "2010",
+      "texto": "Uber documenta el inicio de sus operaciones en San Francisco en junio de 2010.",
+      "fuente": "https://www.uber.com/fr/en/blog/were-going-global-with-big-funding/"
+    },
+    "practica": "Prepara una lista de tres datos que revisarías antes de iniciar un viaje."
+  },
+  "11": {
+    "consejo": "Una respuesta convincente de IA también puede contener errores: verifica lo importante.",
+    "conceptos": [
+      {
+        "palabra": "CONTEXTO",
+        "definicion": "Información que ayuda a entender una solicitud."
+      },
+      {
+        "palabra": "PROMPT",
+        "definicion": "Instrucción o pregunta dirigida a un asistente de IA."
+      },
+      {
+        "palabra": "FUENTE",
+        "definicion": "Origen que permite comprobar una afirmación."
+      },
+      {
+        "palabra": "SESGO",
+        "definicion": "Tendencia que puede distorsionar una respuesta o decisión."
+      }
+    ],
+    "caso": {
+      "pregunta": "La IA afirma un dato importante sin mostrar una fuente. ¿Qué haces?",
+      "opciones": [
+        "Lo doy por verdadero porque suena seguro.",
+        "Lo contrasto con una fuente confiable antes de usarlo.",
+        "Lo publico sin revisarlo para ahorrar tiempo."
+      ],
+      "correcta": 1,
+      "explicacion": "Pide referencias y comprueba que existan y respalden el dato; la IA puede inventar información."
+    },
+    "historia": {
+      "fecha": "2022",
+      "texto": "OpenAI presenta ChatGPT públicamente el 30 de noviembre como una vista previa de investigación.",
+      "fuente": "https://openai.com/index/chatgpt/"
+    },
+    "practica": "Escribe una instrucción que indique objetivo, contexto y formato de respuesta."
+  }
+}

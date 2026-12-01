@@ -1,3 +1,4 @@
+import { eliminarAlumno, eliminarDocente } from '../services/gestionAlumnos.js';
 import { JWT_SECRET } from "../config/seguridad.js";
 import bcrypt from "bcryptjs";
 import dotenv from "dotenv";
@@ -331,34 +332,17 @@ export const getAllUsers = async (req, res) => {
 };
 
 export const deleteUser = async (req, res) => {
-  try {
-    const { id } = req.params;
-    const { rol } = req.body;
-    const adminId = req.user.id;
-
-    if (parseInt(id) === adminId && rol === 'admin') {
-      return res.status(400).json({ error: "No puedes eliminar tu propia cuenta" });
-    }
-
-    let tabla = 'ALUMNO';
-    let campo = 'alumno_id';
-
-    if (rol === 'docente') {
-      tabla = 'DOCENTE';
-      campo = 'docente_id';
-    } else if (rol === 'admin') {
-      tabla = 'ADMINISTRADOR';
-      campo = 'admin_id';
-    }
-
-    const [result] = await pool.query(`DELETE FROM ${tabla} WHERE ${campo} =?`, [id]);
-
-    if (result.affectedRows === 0) {
-      return res.status(404).json({ error: "Usuario no encontrado" });
-    }
-
-    res.json({ message: "Usuario eliminado correctamente" });
-  } catch (error) {
-    res.status(500).json({ error: "Error al eliminar usuario" });
+  const id = Number(req.params.id);
+  const { rol } = req.body;
+  if (!Number.isSafeInteger(id) || id < 1 || !['alumno', 'docente', 'admin'].includes(rol)) {
+    return res.status(400).json({ error: 'Indica un usuario y rol válidos' });
   }
+  if (rol === 'admin') return res.status(403).json({ error: 'La cuenta administrativa se conserva.' });
+  const db = await pool.getConnection();
+  try {
+    await db.beginTransaction();
+    const resultado = await (rol === 'alumno' ? eliminarAlumno : eliminarDocente)(db, id);
+    if (resultado.status === 200) await db.commit();
+    return res.status(resultado.status).json(resultado);
+  } finally { try { await db.rollback(); } finally { db.release(); } }
 };

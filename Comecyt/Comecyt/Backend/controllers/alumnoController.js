@@ -8,91 +8,30 @@ import { MINIMO_EVALUACION_CLASICA } from "../services/acreditacion.js";
 // ✅ TOTALES REALES - IGUALES A Inicio.jsx
 
 // ===== REGISTRO - CON DEBUG COMPLETO =====
-export const registrarAlumno = async (req, res) => {
+export const registrarAlumno = async (req, res, next) => {
   const { nombre, apellido, correo, contraseña } = req.body;
-  console.log(`\n🚀 [REGISTRO] INICIO para: ${correo}`);
-
-  if (!nombre || !apellido || !correo || !contraseña) {
-    console.error(`❌ [REGISTRO] Faltan datos: nombre=${nombre}, apellido=${apellido}, correo=${correo}`);
-    return res.status(400).json({
-      error: "Faltan datos requeridos",
-      detalle: "nombre, apellido, correo y contraseña son obligatorios"
-    });
-  }
-
-  const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
-  if (!emailRegex.test(correo)) {
-    console.error(`❌ [REGISTRO] Correo inválido: ${correo}`);
-    return res.status(400).json({ error: "Formato de correo inválido" });
-  }
-
-  if (contraseña.length < 6) {
-    console.error(`❌ [REGISTRO] Contraseña muy corta para: ${correo}`);
-    return res.status(400).json({ error: "La contraseña debe tener mínimo 6 caracteres" });
-  }
-
+  const db = await pool.getConnection();
   try {
-    const hashed = await bcrypt.hash(contraseña, 10);
-
-    const [result] = await pool.query(
-      "INSERT INTO ALUMNO (nombre, apellido, correo, contraseña) VALUES (?,?,?,?)",
-      [nombre.trim(), apellido.trim(), correo.toLowerCase().trim(), hashed]
-    );
-
-    const alumno_id = result.insertId;
-    console.log(`✅ [REGISTRO] Alumno creado: ID=${alumno_id}, correo=${correo}`);
-
-    // ✅ CREA PROGRESO INICIAL PARA TODOS LOS MÓDULOS EN 0
-    const [modulos] = await pool.query("SELECT modulo_id, titulo FROM MODULO ORDER BY modulo_id ASC");
-    console.log(`🔍 [REGISTRO] Módulos encontrados: ${modulos.length}`, modulos);
-
-    if (modulos.length === 0) {
-      console.warn(`⚠ [REGISTRO] No hay módulos en la BD para asignar a ${correo}`);
-    } else {
-      const valoresProgreso = modulos.map(mod => [correo.toLowerCase().trim(), mod.modulo_id, 0]);
-      console.log(`🔍 [REGISTRO] Intentando insertar:`, valoresProgreso);
-
-      try {
-        const [insertResult] = await pool.query(
-          "INSERT INTO progreso_modulos (correo, modulo_id, progreso_actual) VALUES?",
-          [valoresProgreso]
-        );
-        console.log(`✅ [REGISTRO] SUCCESS: Insertados ${insertResult.affectedRows} registros de progreso para ${correo}`);
-      } catch (insertErr) {
-        console.error(`💥 [REGISTRO] ERROR EN INSERT progreso_modulos:`, insertErr);
-        console.error(`💥 Código: ${insertErr.code}, Mensaje: ${insertErr.message}`);
-      }
-    }
-
-    res.status(201).json({
-      mensaje: "Alumno registrado correctamente",
-      alumno_id,
-      nombre,
-      apellido,
-      correo,
-      modulos_creados: modulos.length,
-      rol: "alumno"
-    });
-
-  } catch (err) {
-    console.error("💥 ERROR COMPLETO AL REGISTRAR:", err);
-    if (err.code === 'ER_DUP_ENTRY') {
-      return res.status(400).json({
-        error: "El correo ya está registrado",
-        detalle: `Ya existe una cuenta con ${correo}`
-      });
-    }
-    res.status(500).json({
-      error: "Error interno del servidor",
-      detalle: err.message
-    });
-  }
+    await db.beginTransaction();
+    const [ocupado] = await db.query('SELECT correo FROM DOCENTE WHERE correo = ? UNION SELECT correo FROM usuarios WHERE correo = ? UNION SELECT usuario AS correo FROM ADMINISTRADOR WHERE usuario = ?', [correo, correo, correo]);
+    if (ocupado.length) { await db.rollback(); return res.status(409).json({ error: 'El correo ya está registrado' }); }
+    const hash = await bcrypt.hash(contraseña, 10);
+    const [result] = await db.query('INSERT INTO ALUMNO (nombre, apellido, correo, contraseña) VALUES (?,?,?,?)', [nombre, apellido, correo, hash]);
+    const [modulos] = await db.query('SELECT modulo_id FROM MODULO');
+    if (modulos.length) await db.query('INSERT INTO progreso_modulos (correo, modulo_id, progreso_actual) VALUES ?', [modulos.map(m => [correo, m.modulo_id, 0])]);
+    await db.commit();
+    res.status(201).json({ mensaje: 'Alumno registrado correctamente', alumno_id: result.insertId, nombre, apellido, correo, modulos_creados: modulos.length, rol: 'alumno' });
+  } catch (error) {
+    await db.rollback();
+    if (error.code === 'ER_DUP_ENTRY') return res.status(409).json({ error: 'El correo ya está registrado' });
+    next(error);
+  } finally { db.release(); }
 };
 
 export const obtenerDatosAlumno = async (req, res) => {
   try {
     const correo = req.alumno.correo;
-    const [rows] = await pool.query("SELECT alumno_id, nombre, apellido, correo FROM ALUMNO WHERE correo =?", [correo]);
+    const [rows] = await pool.query("SELECT alumno_id, nombre, apellido, correo, avatar FROM ALUMNO WHERE correo =?", [correo]);
     if (!rows.length) return res.status(404).json({ error: "Alumno no encontrado" });
     res.json({ alumno: rows[0] });
   } catch (err) {
@@ -105,7 +44,7 @@ export const actualizarDatosAlumno = async (req, res) => {
   try {
     const { nombre, apellido } = req.body;
     const alumno_id = req.alumno.alumno_id;
-    if (typeof nombre !== "string" || !nombre.trim() || typeof apellido !== "string") return res.status(400).json({ error: "Indica nombre y apellidos válidos." });
+    if (typeof nombre !== "string" || !nombre.trim() || typeof apellido !== "string" || nombre.trim().length > 100 || apellido.trim().length > 100) return res.status(400).json({ error: "Indica nombre y apellidos válidos." });
     await pool.query("UPDATE ALUMNO SET nombre =?, apellido =? WHERE alumno_id =?", [nombre, apellido, alumno_id]);
     res.status(200).json({ mensaje: "Perfil actualizado correctamente" });
   } catch (err) {

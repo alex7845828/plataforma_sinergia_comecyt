@@ -10,3 +10,8 @@ build/
 /Comecyt/Comecyt/Backend/plataforma_sinergia_comecyt/
 /Comecyt/Comecyt/Backend/Certificados/
 /respaldos-locales/
+
+# Archivos privados y artefactos locales de auditoría
+/tmp/
+/Comecyt/Backend/Certificados/
+**/public/avatars/

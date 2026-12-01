@@ -1,3 +1,4 @@
+import { alumnoActual } from '../middleware/alumnoActual.js';
 import { modulosVistaPrevia } from "../services/evaluacionesGuiadas.js";
 import express from "express";
 import path from "node:path";
@@ -16,7 +17,7 @@ const router = express.Router();
 const directorio = fileURLToPath(new URL("../Certificados/", import.meta.url));
 const archivoAgora = /^Constancia_AGORA_M\d+_(?:v\d+_)?[a-f0-9-]{36}\.pdf$/;
 
-router.post("/generar", verifyToken, verifyAlumno, async (req, res) => {
+router.post("/generar", verifyToken, verifyAlumno, alumnoActual, async (req, res) => {
   const moduloId = Number(req.body?.modulo_id);
   if (modulosVistaPrevia(req).includes(moduloId)) return res.status(403).json({ error: 'La vista previa no emite ni modifica constancias.' });
   const definicion = catalogo.find(modulo => modulo.id === moduloId);

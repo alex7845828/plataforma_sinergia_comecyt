@@ -1,3 +1,4 @@
+import './Css/ExperienciaComun.css'
 import { limpiarSesion } from "./context/limpiarSesion"
 // src/main.jsx
 import React from 'react'

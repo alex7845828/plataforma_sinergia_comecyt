@@ -1,3 +1,4 @@
+import SaludoGestion from '../Components/common/SaludoGestion';
 // src/pages/InicioAdmin.jsx
 import { useEffect, useState } from "react";
 import { useNavigate } from "react-router-dom";
@@ -131,25 +132,26 @@ export default function InicioAdmin() {
   const ultimosCertificados = certificados.slice(0, 8);
 
   return (
-    <div className="admin-page admin-dashboard">
+    <div className="admin-page admin-dashboard gestion-inicio">
       {/* 🔔 TOAST GLOBAL */}
       {toast.visible && (
         <div className={`toast toast-${toast.type}`}>{toast.message}</div>
       )}
 
+      <SaludoGestion />
       <div className="admin-vistas" role="group" aria-label="Vista del panel">
         <button type="button" aria-pressed={vista === 'dashboard'} onClick={() => setVista('dashboard')}><ChartNoAxesColumn size={18} aria-hidden="true" /> Vista general</button>
         <button type="button" aria-pressed={vista === 'alumnos'} onClick={() => setVista('alumnos')}><Users size={18} aria-hidden="true" /> Alumnos</button>
         <button type="button" aria-pressed={vista === 'docentes'} onClick={() => setVista('docentes')}><Presentation size={18} aria-hidden="true" /> Docentes</button>
       </div>
-      <div className="admin-actualizacion"><span>{actualizado ? `Última consulta: ${new Date(actualizado).toLocaleString("es-MX", { timeZone: "America/Mexico_City" })} · Ciudad de México` : "Datos no disponibles"}</span><button type="button" className="btn-secondary" onClick={() => setIntento(valor => valor + 1)}>Actualizar datos</button></div>
+
       {error && <p className="admin-error" role="alert">{error}</p>}
       {/* ✅ VISTA DASHBOARD - TU CÓDIGO ORIGINAL */}
       {vista === 'dashboard' && (
         <>
           <header className="experiencia-portada admin-bienvenida">
             <img className="experiencia-portada__imagen" src={PORTADAS_MODULOS[8].src} alt="" width="900" height="600" />
-            <div className="experiencia-portada__texto"><p className="experiencia-etiqueta"><GraduationCap size={18} aria-hidden="true" /> Gestión con propósito</p><h1>Impulsa el aprendizaje.<br />Conecta nuevas oportunidades.</h1><p>Da seguimiento a tu comunidad, organiza los módulos y acompaña cada logro desde un solo lugar.</p><button type="button" className="experiencia-boton experiencia-boton--claro" onClick={() => navigate('/admin/modulos')}>Gestionar módulos <ArrowRight size={18} aria-hidden="true" /></button></div>
+            <div className="experiencia-portada__texto"><p className="experiencia-etiqueta"><GraduationCap size={18} aria-hidden="true" /> Gestión con propósito</p><h2>Impulsa el aprendizaje.<br />Conecta nuevas oportunidades.</h2><p>Da seguimiento a tu comunidad, organiza los módulos y acompaña cada logro desde un solo lugar.</p><button type="button" className="experiencia-boton experiencia-boton--claro" onClick={() => navigate('/admin/modulos')}>Gestionar módulos <ArrowRight size={18} aria-hidden="true" /></button></div>
             <span className="admin-bienvenida__sello"><ChartNoAxesColumn size={18} aria-hidden="true" /> Vista general de la plataforma</span>
           </header>
 
@@ -162,7 +164,7 @@ export default function InicioAdmin() {
               { titulo: 'Módulos de formación', valor: totalModulos, foto: 8, Icono: BookOpen, accion: 'Ver módulos', onClick: () => navigate('/admin/modulos') },
               { titulo: 'Certificados emitidos', valor: totalCertificados, foto: 1, Icono: Award, accion: 'Ver recientes', onClick: () => document.getElementById('certificados-recientes')?.scrollIntoView({ behavior: window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 'instant' : 'smooth', block: 'start' }) }
             ].map(tarjeta => <article className="admin-estadistica" key={tarjeta.titulo}>
-              <div className="admin-estadistica__portada"><img src={PORTADAS_MODULOS[tarjeta.foto].src} alt="" width="900" height="600" loading="lazy" /><span className="admin-estadistica__icono"><tarjeta.Icono size={20} aria-hidden="true" /></span><div><h3>{tarjeta.titulo}</h3><strong>{tarjeta.valor}</strong></div></div>
+              <div className="admin-estadistica__portada"><span className="admin-estadistica__icono"><tarjeta.Icono size={20} aria-hidden="true" /></span><div><h3>{tarjeta.titulo}</h3><strong>{tarjeta.valor}</strong></div></div>
               <button type="button" onClick={tarjeta.onClick}>{tarjeta.accion}<ArrowRight size={16} aria-hidden="true" /></button>
             </article>)}
           </section>
@@ -434,6 +436,7 @@ export default function InicioAdmin() {
           </div>
         </div>
       )}
+      <div className="admin-actualizacion"><span>{actualizado ? `Última consulta: ${new Date(actualizado).toLocaleString("es-MX", { timeZone: "America/Mexico_City" })} · Ciudad de México` : "Datos no disponibles"}</span><button type="button" className="btn-secondary" onClick={() => setIntento(valor => valor + 1)}>Actualizar datos</button></div>
     </div>
   );
 }

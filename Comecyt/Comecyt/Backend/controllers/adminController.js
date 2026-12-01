@@ -1,3 +1,4 @@
+import { catalogo, coincideTitulo } from '../services/catalogo.js';
 import { actualizarAlumno, eliminarAlumno, eliminarDocente } from "../services/gestionAlumnos.js";
 export { resumenAdmin as obtenerDashboardAdmin, alumnosAdmin as listarAlumnosAdmin, modulosAdmin as listarModulosAdmin } from "./informeAdminController.js";
 import { pool } from "../config/database.js";
@@ -184,7 +185,7 @@ export const cambiarPasswordAdmin = async (req, res) => {
 // Cambios de identidad y avance dentro de una transacción.
 export const actualizarAlumnoAdmin = async (req, res) => {
   const { nombre, apellido, correo } = req.body;
-  if (typeof nombre !== 'string' || !nombre.trim() || typeof apellido !== 'string' || !apellido.trim() || typeof correo !== 'string' || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(correo.trim())) {
+  if (typeof nombre !== 'string' || !nombre.trim() || typeof apellido !== 'string' || !apellido.trim() || typeof correo !== 'string' || nombre.trim().length > 100 || apellido.trim().length > 100 || correo.trim().length > 150 || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(correo.trim())) {
     return res.status(400).json({ error: 'Nombre, apellido y correo válido son obligatorios' });
   }
   const db = await pool.getConnection();
@@ -225,7 +226,7 @@ export const listarDocentesAdmin = async (req, res) => {
 // El vínculo académico del docente se conserva por su identificador.
 export const actualizarDocenteAdmin = async (req, res) => {
   const { nombre, apellido, correo } = req.body;
-  if (typeof nombre !== 'string' || !nombre.trim() || typeof apellido !== 'string' || !apellido.trim() || typeof correo !== 'string' || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(correo.trim())) {
+  if (typeof nombre !== 'string' || !nombre.trim() || typeof apellido !== 'string' || !apellido.trim() || typeof correo !== 'string' || nombre.trim().length > 100 || apellido.trim().length > 100 || correo.trim().length > 150 || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(correo.trim())) {
     return res.status(400).json({ error: 'Nombre, apellido y correo válido son obligatorios' });
   }
   try {
@@ -254,9 +255,12 @@ export const eliminarDocenteAdmin = async (req, res) => {
 export const actualizarModuloAdmin = async (req, res) => {
   const { id } = req.params;
   const { titulo, descripcion } = req.body;
-  if (!titulo || !descripcion) return res.status(400).json({ message: "Título y descripción son obligatorios" });
+  if (typeof titulo !== 'string' || !titulo.trim() || typeof descripcion !== 'string' || !descripcion.trim()) return res.status(400).json({ message: "Título y descripción son obligatorios" });
+  const definicion = catalogo.find(m => m.id === Number(id));
+  if (!definicion) return res.status(404).json({ message: 'Módulo no encontrado' });
+  if (!coincideTitulo(definicion, titulo)) return res.status(409).json({ message: 'El título debe coincidir con el catálogo del curso. Puedes editar su descripción.' });
   try {
-    await pool.query("UPDATE MODULO SET titulo =?, descripcion =? WHERE modulo_id =?", [titulo, descripcion, id]);
+    await pool.query("UPDATE MODULO SET titulo =?, descripcion =? WHERE modulo_id =?", [definicion.titulo, descripcion.trim(), id]);
     res.json({ message: "Módulo actualizado correctamente" });
   } catch (error) {
     console.error("Error en actualizarModuloAdmin:", error);

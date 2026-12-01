@@ -1,3 +1,4 @@
+import { validarRegistro } from '../middleware/validarRegistro.js';
 import express from "express";
 import {
   obtenerDatosAdmin,
@@ -74,7 +75,7 @@ router.put("/actualizar", async (req, res) => {
     const admin_id = req.user.id;
     const correo = ADMIN_USUARIO;
 
-    if (typeof nombre !== 'string' || !nombre.trim() || typeof apellido !== 'string') {
+    if (typeof nombre !== 'string' || !nombre.trim() || typeof apellido !== 'string' || nombre.trim().length > 100 || apellido.trim().length > 100) {
       return res.status(400).json({ error: 'Nombre y apellido no válidos' });
     }
 
@@ -108,7 +109,7 @@ router.get('/dashboard/modulos', listarModulosAdmin);
 // ==========================
 router.get("/alumnos", listarAlumnosAdmin);
 router.get("/alumno/:id/progreso", detalleAlumnoAdmin);
-router.post("/alumnos", crearAlumnoAdmin);
+router.post("/alumnos", validarRegistro, crearAlumnoAdmin);
 router.put("/alumnos/:id", actualizarAlumnoAdmin);
 router.delete("/alumnos/:id", eliminarAlumnoAdmin);
 
@@ -116,7 +117,7 @@ router.delete("/alumnos/:id", eliminarAlumnoAdmin);
 // DOCENTES - CONTROLLERS
 // ==========================
 router.get("/docentes", listarDocentesAdmin);
-router.post("/docentes", crearDocenteAdmin);
+router.post("/docentes", validarRegistro, crearDocenteAdmin);
 router.put("/docentes/:id", actualizarDocenteAdmin);
 router.delete("/docentes/:id", eliminarDocenteAdmin);
 

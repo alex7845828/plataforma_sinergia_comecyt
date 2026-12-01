@@ -1,0 +1,398 @@
+{
+  "1": {
+    "titulo": "Envía un correo de práctica",
+    "escena": "Preparas un mensaje para solicitar información sobre un curso.",
+    "pasos": [
+      {
+        "pregunta": "Primera decisión: ¿qué haces?",
+        "opciones": [
+          "Revisar destinatario y escribir un asunto claro",
+          "Enviar a todos tus contactos",
+          "Dejar el asunto vacío"
+        ],
+        "correcta": 0,
+        "explicacion": "Revisar destinatario y escribir un asunto claro. Así mantienes el control de la situación."
+      },
+      {
+        "pregunta": "Vas a enviar un documento a una persona nueva. ¿Qué haces antes de enviarlo?",
+        "opciones": [
+          "Reviso la dirección, el asunto y el archivo adjunto.",
+          "Lo envío sin asunto para ir más rápido.",
+          "Comparto mi contraseña para que lo descargue."
+        ],
+        "correcta": 0,
+        "explicacion": "Revisar estos tres elementos reduce errores y evita enviar archivos a otra persona."
+      },
+      {
+        "pregunta": "Último paso: ¿cómo cierras la práctica?",
+        "opciones": [
+          "Ignorar cualquier resultado",
+          "Confirmar que el adjunto es el correcto antes de enviar",
+          "Compartir tus claves para recibir ayuda"
+        ],
+        "correcta": 1,
+        "explicacion": "Confirmar que el adjunto es el correcto antes de enviar. Revisa el resultado antes de dar por terminada la actividad."
+      }
+    ]
+  },
+  "2": {
+    "titulo": "Compra con criterio",
+    "escena": "Recibes una oferta en Marketplace que pide un pago urgente.",
+    "pasos": [
+      {
+        "pregunta": "Primera decisión: ¿qué haces?",
+        "opciones": [
+          "Comparar la oferta y verificar al vendedor",
+          "Pagar fuera de la plataforma sin revisar",
+          "Compartir códigos de acceso"
+        ],
+        "correcta": 0,
+        "explicacion": "Comparar la oferta y verificar al vendedor. Así mantienes el control de la situación."
+      },
+      {
+        "pregunta": "Alguien dice que ya pagó tu producto y te envía una captura. ¿Qué conviene hacer?",
+        "opciones": [
+          "Entregarlo porque la captura es suficiente.",
+          "Comprobar el ingreso desde mi propia aplicación bancaria.",
+          "Abrir cualquier enlace que mande para liberar el dinero."
+        ],
+        "correcta": 1,
+        "explicacion": "Verifica el dinero en tu cuenta y acuerda una entrega segura; no confíes solo en una imagen."
+      },
+      {
+        "pregunta": "Último paso: ¿cómo cierras la práctica?",
+        "opciones": [
+          "Ignorar cualquier resultado",
+          "Confirmar la recepción del pago en tu propia cuenta, sin confiar en capturas",
+          "Compartir tus claves para recibir ayuda"
+        ],
+        "correcta": 1,
+        "explicacion": "Confirmar la recepción del pago en tu propia cuenta, sin confiar en capturas. Revisa el resultado antes de dar por terminada la actividad."
+      }
+    ]
+  },
+  "3": {
+    "titulo": "Atiende un mensaje sospechoso",
+    "escena": "Un contacto dice que necesita tu código de WhatsApp para ayudarte.",
+    "pasos": [
+      {
+        "pregunta": "Primera decisión: ¿qué haces?",
+        "opciones": [
+          "Negarse a compartir el código y verificar por otro canal",
+          "Enviar el código inmediatamente",
+          "Publicar el código en un grupo"
+        ],
+        "correcta": 0,
+        "explicacion": "Negarse a compartir el código y verificar por otro canal. Así mantienes el control de la situación."
+      },
+      {
+        "pregunta": "Te piden el código de registro de WhatsApp para darte un premio. ¿Qué respondes?",
+        "opciones": [
+          "Lo comparto si el premio parece real.",
+          "Lo publico para pedir ayuda.",
+          "No lo comparto y verifico el mensaje por otro medio."
+        ],
+        "correcta": 2,
+        "explicacion": "Un código de registro permite activar una cuenta; no se comparte con otras personas."
+      },
+      {
+        "pregunta": "Último paso: ¿cómo cierras la práctica?",
+        "opciones": [
+          "Ignorar cualquier resultado",
+          "Revisar las opciones de seguridad y las sesiones vinculadas",
+          "Compartir tus claves para recibir ayuda"
+        ],
+        "correcta": 1,
+        "explicacion": "Revisar las opciones de seguridad y las sesiones vinculadas. Revisa el resultado antes de dar por terminada la actividad."
+      }
+    ]
+  },
+  "4": {
+    "titulo": "Publica con cuidado",
+    "escena": "Tienes lista una foto para una historia de Instagram.",
+    "pasos": [
+      {
+        "pregunta": "Primera decisión: ¿qué haces?",
+        "opciones": [
+          "Revisar si muestra datos privados y elegir audiencia",
+          "Publicar cualquier foto sin mirarla",
+          "Añadir tu dirección particular"
+        ],
+        "correcta": 0,
+        "explicacion": "Revisar si muestra datos privados y elegir audiencia. Así mantienes el control de la situación."
+      },
+      {
+        "pregunta": "Quieres publicar una foto donde se ve tu domicilio. ¿Qué haces?",
+        "opciones": [
+          "Oculto la información personal y reviso la audiencia.",
+          "La publico porque nadie ampliará la imagen.",
+          "Agrego mi ubicación exacta para dar contexto."
+        ],
+        "correcta": 0,
+        "explicacion": "Una publicación puede revelar más de lo que imaginas. Revisa imagen, ubicación y audiencia."
+      },
+      {
+        "pregunta": "Último paso: ¿cómo cierras la práctica?",
+        "opciones": [
+          "Ignorar cualquier resultado",
+          "Revisar el texto y los permisos antes de publicar",
+          "Compartir tus claves para recibir ayuda"
+        ],
+        "correcta": 1,
+        "explicacion": "Revisar el texto y los permisos antes de publicar. Revisa el resultado antes de dar por terminada la actividad."
+      }
+    ]
+  },
+  "5": {
+    "titulo": "Aprende de un intento",
+    "escena": "Una actividad de práctica indica que tu respuesta es incorrecta.",
+    "pasos": [
+      {
+        "pregunta": "Primera decisión: ¿qué haces?",
+        "opciones": [
+          "Leer la explicación e identificar el concepto",
+          "Elegir al azar hasta terminar",
+          "Cerrar sin revisar"
+        ],
+        "correcta": 0,
+        "explicacion": "Leer la explicación e identificar el concepto. Así mantienes el control de la situación."
+      },
+      {
+        "pregunta": "Respondes mal en una actividad de práctica. ¿Qué te ayuda más?",
+        "opciones": [
+          "Adivinar lo mismo sin leer nada.",
+          "Revisar la explicación y probar otra vez.",
+          "Pensar que ya no puedes aprender."
+        ],
+        "correcta": 1,
+        "explicacion": "La retroalimentación te permite entender el error y aplicar una estrategia diferente."
+      },
+      {
+        "pregunta": "Último paso: ¿cómo cierras la práctica?",
+        "opciones": [
+          "Ignorar cualquier resultado",
+          "Aplicar lo aprendido a un ejemplo distinto",
+          "Compartir tus claves para recibir ayuda"
+        ],
+        "correcta": 1,
+        "explicacion": "Aplicar lo aprendido a un ejemplo distinto. Revisa el resultado antes de dar por terminada la actividad."
+      }
+    ]
+  },
+  "6": {
+    "titulo": "Verifica un pago simulado",
+    "escena": "Vas a confirmar una transferencia en una pantalla de práctica.",
+    "pasos": [
+      {
+        "pregunta": "Primera decisión: ¿qué haces?",
+        "opciones": [
+          "Revisar destinatario, cuenta y monto",
+          "Confirmar solo por el nombre",
+          "Compartir tu contraseña para que alguien lo haga"
+        ],
+        "correcta": 0,
+        "explicacion": "Revisar destinatario, cuenta y monto. Así mantienes el control de la situación."
+      },
+      {
+        "pregunta": "Vas a transferir dinero a una cuenta que acabas de recibir. ¿Qué revisas?",
+        "opciones": [
+          "Solo que el botón de enviar funcione.",
+          "El color del logotipo del banco.",
+          "Destinatario, cuenta y monto antes de confirmar."
+        ],
+        "correcta": 2,
+        "explicacion": "Una transferencia debe verificarse antes de autorizarse. Guarda el comprobante y revisa su estado."
+      },
+      {
+        "pregunta": "Último paso: ¿cómo cierras la práctica?",
+        "opciones": [
+          "Ignorar cualquier resultado",
+          "Consultar el resultado en la aplicación oficial y conservar el comprobante",
+          "Compartir tus claves para recibir ayuda"
+        ],
+        "correcta": 1,
+        "explicacion": "Consultar el resultado en la aplicación oficial y conservar el comprobante. Revisa el resultado antes de dar por terminada la actividad."
+      }
+    ]
+  },
+  "7": {
+    "titulo": "Detecta un fraude",
+    "escena": "Un mensaje amenaza con cerrar tu cuenta si abres su enlace.",
+    "pasos": [
+      {
+        "pregunta": "Primera decisión: ¿qué haces?",
+        "opciones": [
+          "Detenerse y verificar por el canal oficial",
+          "Abrir y escribir la contraseña",
+          "Reenviarlo a todas las personas"
+        ],
+        "correcta": 0,
+        "explicacion": "Detenerse y verificar por el canal oficial. Así mantienes el control de la situación."
+      },
+      {
+        "pregunta": "Un mensaje amenaza con bloquear tu cuenta y pide entrar a un enlace. ¿Qué haces?",
+        "opciones": [
+          "Abro la aplicación oficial por mi cuenta para verificar.",
+          "Escribo mi contraseña en el enlace por precaución.",
+          "Reenvío el enlace a todos mis contactos."
+        ],
+        "correcta": 0,
+        "explicacion": "La urgencia es una señal para detenerte. Verifica desde la aplicación o el sitio oficial que tú conoces."
+      },
+      {
+        "pregunta": "Último paso: ¿cómo cierras la práctica?",
+        "opciones": [
+          "Ignorar cualquier resultado",
+          "Reportar el mensaje y revisar la seguridad de la cuenta",
+          "Compartir tus claves para recibir ayuda"
+        ],
+        "correcta": 1,
+        "explicacion": "Reportar el mensaje y revisar la seguridad de la cuenta. Revisa el resultado antes de dar por terminada la actividad."
+      }
+    ]
+  },
+  "8": {
+    "titulo": "Comparte un archivo",
+    "escena": "Quieres que una compañera lea un documento en Drive.",
+    "pasos": [
+      {
+        "pregunta": "Primera decisión: ¿qué haces?",
+        "opciones": [
+          "Elegir a la persona y permiso de lector",
+          "Hacerlo público con edición",
+          "Compartir la contraseña de Google"
+        ],
+        "correcta": 0,
+        "explicacion": "Elegir a la persona y permiso de lector. Así mantienes el control de la situación."
+      },
+      {
+        "pregunta": "Una persona solo necesita leer un documento. ¿Qué permiso le das?",
+        "opciones": [
+          "Editor para que pueda hacer cualquier cambio.",
+          "Lector, si no necesita comentar ni editar.",
+          "Acceso público para que cualquiera lo cambie."
+        ],
+        "correcta": 1,
+        "explicacion": "El permiso de lectura permite consultar sin modificar. Revisa también la configuración del enlace."
+      },
+      {
+        "pregunta": "Último paso: ¿cómo cierras la práctica?",
+        "opciones": [
+          "Ignorar cualquier resultado",
+          "Comprobar quién tiene acceso y retirar permisos innecesarios",
+          "Compartir tus claves para recibir ayuda"
+        ],
+        "correcta": 1,
+        "explicacion": "Comprobar quién tiene acceso y retirar permisos innecesarios. Revisa el resultado antes de dar por terminada la actividad."
+      }
+    ]
+  },
+  "9": {
+    "titulo": "Revisa una oferta laboral",
+    "escena": "Una oferta en LinkedIn te pide pagar antes de una entrevista.",
+    "pasos": [
+      {
+        "pregunta": "Primera decisión: ¿qué haces?",
+        "opciones": [
+          "Verificar empresa y oferta por canales oficiales",
+          "Transferir el pago para asegurar el puesto",
+          "Enviar documentos personales sin verificar"
+        ],
+        "correcta": 0,
+        "explicacion": "Verificar empresa y oferta por canales oficiales. Así mantienes el control de la situación."
+      },
+      {
+        "pregunta": "Una oferta de empleo te pide pagar para reservar la entrevista. ¿Qué haces?",
+        "opciones": [
+          "Pago inmediatamente para asegurar el puesto.",
+          "Comparto mis datos bancarios para que me conozcan.",
+          "Verifico la empresa y la oferta antes de continuar."
+        ],
+        "correcta": 2,
+        "explicacion": "Un cobro inesperado merece revisión. Confirma la identidad de la empresa por canales independientes."
+      },
+      {
+        "pregunta": "Último paso: ¿cómo cierras la práctica?",
+        "opciones": [
+          "Ignorar cualquier resultado",
+          "Comparar los requisitos y proteger tus datos personales",
+          "Compartir tus claves para recibir ayuda"
+        ],
+        "correcta": 1,
+        "explicacion": "Comparar los requisitos y proteger tus datos personales. Revisa el resultado antes de dar por terminada la actividad."
+      }
+    ]
+  },
+  "10": {
+    "titulo": "Comprueba tu viaje",
+    "escena": "Un vehículo llega cuando esperas un viaje solicitado en la aplicación.",
+    "pasos": [
+      {
+        "pregunta": "Primera decisión: ¿qué haces?",
+        "opciones": [
+          "Comparar placa, vehículo y conductor con la aplicación",
+          "Abordar porque se parece",
+          "Aceptar un viaje fuera de la aplicación"
+        ],
+        "correcta": 0,
+        "explicacion": "Comparar placa, vehículo y conductor con la aplicación. Así mantienes el control de la situación."
+      },
+      {
+        "pregunta": "Llega un vehículo con placas diferentes a las de la aplicación. ¿Qué haces?",
+        "opciones": [
+          "No abordo y uso las opciones de ayuda de la aplicación.",
+          "Subo si el conductor dice que cambió de coche.",
+          "Cierro la aplicación y hago el viaje fuera de ella."
+        ],
+        "correcta": 0,
+        "explicacion": "Los datos deben coincidir. Conserva la gestión del viaje dentro de la aplicación y verifica antes de abordar."
+      },
+      {
+        "pregunta": "Último paso: ¿cómo cierras la práctica?",
+        "opciones": [
+          "Ignorar cualquier resultado",
+          "Usar las funciones de seguimiento y ayuda de la aplicación",
+          "Compartir tus claves para recibir ayuda"
+        ],
+        "correcta": 1,
+        "explicacion": "Usar las funciones de seguimiento y ayuda de la aplicación. Revisa el resultado antes de dar por terminada la actividad."
+      }
+    ]
+  },
+  "11": {
+    "titulo": "Revisa una respuesta de IA",
+    "escena": "Un asistente genera un texto convincente para tu tarea.",
+    "pasos": [
+      {
+        "pregunta": "Primera decisión: ¿qué haces?",
+        "opciones": [
+          "Verificar las afirmaciones con fuentes fiables",
+          "Entregarlo sin leer",
+          "Compartir datos privados para mejorarlo"
+        ],
+        "correcta": 0,
+        "explicacion": "Verificar las afirmaciones con fuentes fiables. Así mantienes el control de la situación."
+      },
+      {
+        "pregunta": "La IA afirma un dato importante sin mostrar una fuente. ¿Qué haces?",
+        "opciones": [
+          "Lo doy por verdadero porque suena seguro.",
+          "Lo contrasto con una fuente confiable antes de usarlo.",
+          "Lo publico sin revisarlo para ahorrar tiempo."
+        ],
+        "correcta": 1,
+        "explicacion": "Pide referencias y comprueba que existan y respalden el dato; la IA puede inventar información."
+      },
+      {
+        "pregunta": "Último paso: ¿cómo cierras la práctica?",
+        "opciones": [
+          "Ignorar cualquier resultado",
+          "Corregir los errores y explicar con tus propias palabras",
+          "Compartir tus claves para recibir ayuda"
+        ],
+        "correcta": 1,
+        "explicacion": "Corregir los errores y explicar con tus propias palabras. Revisa el resultado antes de dar por terminada la actividad."
+      }
+    ]
+  }
+}

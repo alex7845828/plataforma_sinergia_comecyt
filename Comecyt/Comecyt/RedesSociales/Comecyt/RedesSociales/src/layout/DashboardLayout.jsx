@@ -1,9 +1,9 @@
 import CabeceraPanel from "../Components/common/CabeceraPanel";
 // src/layout/DashboardLayout.jsx
 import { useEffect, useState } from "react";
-import { Outlet, Link, useNavigate, useParams } from "react-router-dom";
+import { Outlet, Link, NavLink, useNavigate, useParams } from "react-router-dom";
 import axios from "axios";
-import { House, FileText, BookOpen, UserRound, ChartNoAxesColumn, Users, Presentation } from "lucide-react";
+import { House, FileText, BookOpen, Gamepad2, UserRound, ChartNoAxesColumn, Users, Presentation } from "lucide-react";
 import { useAuth } from "../context/auth";
 import "../Css/DashboardLayout.css";
 
@@ -44,28 +44,32 @@ function DashboardLayout() {
 
 
   return (
-    <div className="dashboard-layout">
+    <div className={`dashboard-layout ${rol === "alumno" ? "dashboard-layout--alumno" : ""}`}>
       <CabeceraPanel />
 
       <div className="dashboard-body">
         {/* SIDEBAR - Ahora muestra menú según rol */}
         <aside className="dashboard-sidebar">
+          {rol === "alumno" && <p className="sidebar-alumno-titulo">MI ESPACIO</p>}
           <nav className="sidebar-nav">
             {/* ✅ MENÚ PARA ALUMNOS */}
             {rol === 'alumno' && (
               <>
-                <Link to="/inicio" className="nav-item">
+                <NavLink to="/inicio" className="nav-item">
                   <House size={18} aria-hidden="true" /> Inicio
-                </Link>
-                <Link to="/presentacion" className="nav-item">
+                </NavLink>
+                <NavLink to="/presentacion" className="nav-item">
                   <FileText size={18} aria-hidden="true" /> Presentación
-                </Link>
-                <Link to="/contenidos" className="nav-item">
+                </NavLink>
+                <NavLink to="/contenidos" className="nav-item">
                   <BookOpen size={18} aria-hidden="true" /> Contenidos
-                </Link>
-                <Link to="/perfil" className="nav-item">
+                </NavLink>
+                <NavLink to="/repaso" className="nav-item">
+                  <Gamepad2 size={18} aria-hidden="true" /> Practica y repasa
+                </NavLink>
+                <NavLink to="/perfil" className="nav-item">
                   <UserRound size={18} aria-hidden="true" /> Mi perfil
-                </Link>
+                </NavLink>
               </>
             )}
 

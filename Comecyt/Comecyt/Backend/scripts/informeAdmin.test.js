@@ -22,7 +22,10 @@ async function get(ruta,token) {
 }
 
 test('Datos, avance, permisos e integridad del administrador', async t=>{
+ let docenteTemporal;
  try {
+  const [[cantidadDocentes]]=await pool.query('SELECT COUNT(*) AS total FROM DOCENTE');
+  if (!cantidadDocentes.total) {const [temporal]=await pool.query('INSERT INTO DOCENTE(nombre,apellido,correo,contraseña) VALUES(?,?,?,?)',['Prueba','Temporal',`suite-${randomUUID()}@example.invalid`,'hash-no-login']);docenteTemporal=temporal.insertId;}
   const [[admin]]=await pool.query('SELECT admin_id FROM ADMINISTRADOR WHERE usuario=?',[ADMIN_USUARIO]);
   const token=firmar({id:admin.admin_id,correo:ADMIN_USUARIO,rol:'admin',adminVersion:ADMIN_VERSION});
   const [alumnos]=await pool.query('SELECT alumno_id,correo FROM ALUMNO ORDER BY alumno_id');
@@ -121,5 +124,5 @@ test('Datos, avance, permisos e integridad del administrador', async t=>{
     const [[existe]]=await db.query('SELECT COUNT(*) AS total FROM EVALUACION WHERE evaluacion_id=?',[e.insertId]);assert.equal(existe.total,1);
    } finally {await db.rollback();db.release();}
   });
- } finally {server.closeAllConnections();await new Promise(r=>server.close(r));await pool.end();}
+ } finally {server.closeAllConnections();await new Promise(r=>server.close(r));if(docenteTemporal)await pool.query('DELETE FROM DOCENTE WHERE docente_id=?',[docenteTemporal]);await pool.end();}
 });

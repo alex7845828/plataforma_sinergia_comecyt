@@ -4,6 +4,7 @@ import { AuthProvider } from "./context/AuthContext";
 import Acceso from "./pages/Acceso.jsx";
 import ProtectedRoute from "./routes/ProtectedRoute";
 
+const Repaso = lazy(() => import("./pages/Repaso.jsx"));
 const Inicio = lazy(() => import("./pages/Inicio.jsx"));
 const Presentacion = lazy(() => import("./pages/Presentacion.jsx"));
 const Contenidos = lazy(() => import("./pages/Temario.jsx"));
@@ -63,13 +64,14 @@ function App() {
             <Route path="/" element={<Navigate to="/login" replace />} />
 
             {/* ✅ RUTA NUEVA - PANEL WHATSAPP INDEPENDIENTE */}
-            <Route path="/whatsapp-panel" element={<DudasWhatsApp />} />
+            <Route path="/whatsapp-panel" element={<ProtectedRoute allowedRoles={["admin"]}><DudasWhatsApp /></ProtectedRoute>} />
 
             {/* ALUMNO */}
-            <Route element={<ProtectedRoute allowedRoles={["alumno", "admin", "docente"]} />}>
+            <Route element={<ProtectedRoute allowedRoles={["alumno"]} />}>
               <Route element={<DashboardLayout />}>
                 <Route path="inicio" element={<Inicio />} />
                 <Route path="presentacion" element={<Presentacion />} />
+                <Route path="repaso" element={<Repaso />} />
                 <Route path="contenidos" element={<Contenidos />} />
                 <Route path="temario" element={<Navigate to="/contenidos" replace />} />
 

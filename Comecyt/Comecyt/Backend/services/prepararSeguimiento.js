@@ -1,4 +1,7 @@
 export async function prepararSeguimiento(db) {
+  const [columnas] = await db.query("SHOW COLUMNS FROM ALUMNO LIKE 'avatar'");
+  if (!columnas.length) await db.query('ALTER TABLE ALUMNO ADD COLUMN avatar VARCHAR(255) DEFAULT NULL');
+  await db.query("UPDATE ALUMNO a JOIN usuarios u ON u.correo = a.correo SET a.avatar = u.avatar WHERE a.avatar IS NULL AND u.rol = 'alumno' AND u.avatar LIKE '/avatars/%'");
   await db.query(`CREATE TABLE IF NOT EXISTS intentos_evaluacion (
     solicitud_id CHAR(36) NOT NULL PRIMARY KEY,
     alumno_id INT NOT NULL, evaluacion_id INT NOT NULL, resultado_id INT NOT NULL,

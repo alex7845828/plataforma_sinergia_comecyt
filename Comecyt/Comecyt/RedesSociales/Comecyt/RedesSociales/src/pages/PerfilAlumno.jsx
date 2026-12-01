@@ -1,3 +1,5 @@
+import useExperiencia from '../hooks/useExperiencia';
+import PlanPersonal from '../Components/PlanPersonal';
 import useProgresoAlumno from "../hooks/useProgresoAlumno";
 import { useEffect, useState } from "react";
 import { Link } from "react-router-dom";
@@ -28,6 +30,7 @@ export default function PerfilAlumno() {
   const [datos, setDatos] = useState(null);
   const [certificados, setCertificados] = useState(null);
   const seguimiento = useProgresoAlumno();
+  const experiencia = useExperiencia();
   const progreso = seguimiento.error ? false : seguimiento.datos?.modulos ?? null;
   const [error, setError] = useState(false);
   const [editando, setEditando] = useState(false);
@@ -49,7 +52,8 @@ export default function PerfilAlumno() {
     return () => controller.abort();
   }, [api, user?.correo]);
 
-  function elegirAvatar(nuevo) {
+  async function elegirAvatar(nuevo) {
+    if (!experiencia.datos || !await experiencia.guardar({avatar:nuevo})) return;
     try {
       localStorage.setItem(clave, JSON.stringify(nuevo));
       setAvatar(nuevo);
@@ -58,6 +62,8 @@ export default function PerfilAlumno() {
       setMensaje({ error: true, texto: "No pudimos guardar el avatar en este navegador." });
     }
   }
+
+  useEffect(()=>{if(experiencia.datos)setAvatar(experiencia.datos.preferencias.avatar);},[experiencia.datos]);
 
   function elegirFoto(evento) {
     const archivo = evento.target.files?.[0];
@@ -151,15 +157,17 @@ export default function PerfilAlumno() {
       <section className="experiencia-tarjeta" aria-labelledby="avatar-perfil">
         <div className="perfil-titulo"><span className="experiencia-icono"><Camera size={21} aria-hidden="true" /></span><div><h2 id="avatar-perfil">Hazlo tuyo</h2><p>Elige cómo quieres aparecer.</p></div></div>
         <div className="panel-alumno__formulario">
-          <label>Avatar<select value={avatar.tipo} onChange={evento => elegirAvatar({ tipo: evento.target.value })}>
+          <label>Avatar<select disabled={!experiencia.datos||ocupado} value={avatar.tipo} onChange={evento => elegirAvatar({ tipo: evento.target.value })}>
             {Object.entries(AVATARES).map(([tipo, etiqueta]) => <option key={tipo} value={tipo}>{etiqueta}</option>)}
             {avatar.tipo === "foto" && <option value="foto">Foto personalizada</option>}
           </select></label>
-          <label><span className="panel-alumno__fila"><Camera size={17} aria-hidden="true" /> Usar una foto en este navegador</span><input type="file" accept="image/jpeg,image/png,image/webp" onChange={elegirFoto} /></label>
+          <label><span className="panel-alumno__fila"><Camera size={17} aria-hidden="true" /> Usar una foto en mi cuenta</span><input type="file" disabled={!experiencia.datos||ocupado} accept="image/jpeg,image/png,image/webp" onChange={elegirFoto} /></label>
         </div>
-        <p className="perfil-ayuda">JPG, PNG o WebP de hasta 512 KB. Tu imagen se guarda en este navegador.</p>
+        <p className="perfil-ayuda">JPG, PNG o WebP de hasta 512 KB. Tu imagen se sincroniza con tu cuenta.</p>
       </section>
       </div>
+      {experiencia.error&&<div role="alert" className="panel-alumno__mensaje"><p>{experiencia.error}</p><button onClick={experiencia.cargar}>Reintentar sincronización</button></div>}
+      <PlanPersonal experiencia={experiencia} siguiente={seguimiento.retomar}/>
       <section className="experiencia-tarjeta perfil-avance" aria-labelledby="avance-perfil">
         <div className="perfil-seccion-cabecera"><div className="perfil-titulo"><span className="experiencia-icono"><BookOpen size={21} aria-hidden="true" /></span><div><h2 id="avance-perfil">Tu aprendizaje, paso a paso</h2><p>Consulta tu avance y retoma tu siguiente objetivo.</p></div></div><Link className="perfil-enlace" to="/contenidos">Ir al temario <ArrowRight size={17} aria-hidden="true" /></Link></div>
         {progreso ? <><div className="perfil-avance__general"><span>{vistos} de {TOTAL_CONTENIDOS} contenidos completados</span><strong>{porcentaje}%</strong><progress max={TOTAL_CONTENIDOS} value={vistos} aria-label="Avance académico general" /></div><details className="perfil-modulos"><summary>Ver avance por módulo</summary><ul>{MODULOS.map(modulo => {

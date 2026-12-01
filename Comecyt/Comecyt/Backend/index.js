@@ -1,3 +1,7 @@
+import { prepararSeguimiento } from './services/prepararSeguimiento.js';
+import tutorRoutes from './routes/tutor.js';
+import { verifyToken, verifyAdmin, verifyAlumno } from './middleware/auth.js';
+import { alumnoActual } from './middleware/alumnoActual.js';
 import { JWT_SECRET } from "./config/seguridad.js";
 import cors from "cors";
 import dotenv from "dotenv";
@@ -74,13 +78,13 @@ const upload = multer({
   storage,
   limits: { fileSize: 5 * 1024 * 1024 }, // ✅ CORREGIDO: 5MB
   fileFilter: (req, file, cb) => {
-    const allowedTypes = /jpeg|jpg|png|webp/;
-    const extname = allowedTypes.test(path.extname(file.originalname).toLowerCase());
-    const mimetype = allowedTypes.test(file.mimetype);
+    const allowedTypes = /\.(jpe?g|png|webp)$/i;
+    const extname = allowedTypes.test(file.originalname);
+    const mimetype = /^image\/(jpeg|png|webp)$/.test(file.mimetype);
     if (mimetype && extname) {
       return cb(null, true);
     } else {
-      cb(new Error('Solo imágenes JPG, PNG, WEBP'));
+      cb(Object.assign(new Error('Solo imágenes JPG, PNG, WEBP'), { status: 400 }));
     }
   }
 });
@@ -339,6 +343,7 @@ app.post('/webhook', async (req, res) => {
 });
 
 // 👈 NUEVOS ENDPOINTS PARA EL PANEL DE DUDAS
+app.use('/api/dudas', verifyToken, verifyAdmin);
 app.get('/api/dudas', async (req, res) => {
   try {
     const [dudas] = await pool.query(`
@@ -404,28 +409,29 @@ app.delete('/api/dudas/:id', async (req, res) => {
   }
 });
 
-app.post('/api/alumno/avatar', upload.single('avatar'), async (req, res) => {
+app.post('/api/alumno/avatar', verifyToken, verifyAlumno, alumnoActual, upload.single('avatar'), async (req, res) => {
   try {
     if (!req.file) {
       return res.status(400).json({ error: 'No se subió ningún archivo' });
     }
 
-    const { alumno_id } = req.body;
+    const alumno_id = req.alumno.alumno_id;
     const avatarUrl = `/avatars/${req.file.filename}`;
 
-    const [rows] = await pool.query('SELECT avatar FROM usuarios WHERE alumno_id =?', [alumno_id]);
+    const [rows] = await pool.query('SELECT avatar FROM ALUMNO WHERE alumno_id =?', [alumno_id]);
+    await pool.query('UPDATE ALUMNO SET avatar =? WHERE alumno_id =?', [avatarUrl, alumno_id]);
+    // Borra la imagen anterior solo después de guardar su reemplazo.
     if (rows[0]?.avatar && rows[0].avatar.startsWith('/avatars/')) {
-      const oldPath = path.join('public', rows[0].avatar);
-      if (fs.existsSync(oldPath)) fs.unlinkSync(oldPath);
+      const oldPath = path.join('public', 'avatars', path.basename(rows[0].avatar));
+      fs.promises.unlink(oldPath).catch(error => { if (error.code !== 'ENOENT') console.error('No se pudo limpiar el avatar anterior:', error.code); });
     }
-
-    await pool.query('UPDATE usuarios SET avatar =? WHERE alumno_id =?', [avatarUrl, alumno_id]);
 
     console.log(`✅ Avatar actualizado para alumno_id: ${alumno_id}`);
     res.json({ success: true, avatar: avatarUrl });
   } catch (err) {
     console.error('Error /api/alumno/avatar:', err);
-    res.status(500).json({ error: err.message });
+    if (req.file) fs.promises.unlink(req.file.path).catch(() => {});
+    res.status(500).json({ error: 'No se pudo guardar el avatar. Inténtalo nuevamente.' });
   }
 });
 
@@ -433,6 +439,7 @@ console.log('🔥 [SERVER] Montando /api/auth...');
 app.use("/api/auth", authRoutes);
 
 console.log('🔥 [SERVER] Montando /api/alumno...');
+app.use("/api/tutor", tutorRoutes);
 app.use("/api/alumno", alumnoRoutes);
 app.use("/api/modulo", modulosRoutes);
 app.use("/api/docente", docenteRoutes);
@@ -476,15 +483,18 @@ app.use((req, res) => {
 
 // 💥 Middleware de manejo de errores global
 app.use((err, req, res, next) => {
-  console.error('💥 [ERROR GLOBAL]:', err);
-  console.error('💥 [ERROR GLOBAL] Stack:', err.stack);
-  res.status(500).json({
-    error: "Error interno del servidor",
-    message: err.message
-  });
+  if (err instanceof multer.MulterError) return res.status(err.code === 'LIMIT_FILE_SIZE' ? 413 : 400).json({ error: err.code === 'LIMIT_FILE_SIZE' ? 'La imagen supera el límite de 5 MB.' : 'El archivo de avatar no es válido.' });
+  if (err.type === 'entity.too.large') return res.status(413).json({ error: 'La solicitud supera el tamaño permitido.' });
+  if (err.type === 'entity.parse.failed') return res.status(400).json({ error: 'El contenido JSON no es válido.' });
+  if (err.status === 400) return res.status(400).json({ error: err.message });
+  console.error('Error interno:', err.code || err.message);
+  res.status(500).json({ error: 'Error interno del servidor' });
 });
 
 const PORT = process.env.PORT || 4000;
+
+// Completar migraciones idempotentes antes de aceptar peticiones.
+await prepararSeguimiento(pool);
 
 // 🚀 Iniciar servidor con manejo de errores
 const server = app.listen(PORT, () => {

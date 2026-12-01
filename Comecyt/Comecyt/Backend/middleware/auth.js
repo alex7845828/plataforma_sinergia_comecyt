@@ -1,3 +1,5 @@
+import { versionSesion } from '../services/alcanceDocente.js';
+import { pool } from '../config/database.js';
 import { JWT_SECRET } from "../config/seguridad.js";
 import jwt from 'jsonwebtoken';
 import dotenv from 'dotenv';
@@ -5,7 +7,7 @@ import { esSesionAdminAutorizada } from '../config/administrador.js';
 
 dotenv.config();
 
-export const verifyToken = (req, res, next) => {
+export const verifyToken = async (req, res, next) => {
     const authHeader = req.headers['authorization'];
     const token = authHeader && authHeader.split(' ')[1];
 
@@ -18,11 +20,16 @@ export const verifyToken = (req, res, next) => {
         if ((decoded.rol === 'admin' || decoded.role === 'admin') && !esSesionAdminAutorizada(decoded)) {
             return res.status(403).json({ error: 'La sesión administrativa ya no está autorizada. Inicia sesión de nuevo.' });
         }
+        if (['alumno','docente'].includes(decoded.rol || decoded.role) &&
+            (decoded.sesion_version || 0) !== await versionSesion(pool,decoded.rol || decoded.role,decoded.id)) {
+            return res.status(401).json({ error: 'Tu contraseña cambió. Inicia sesión nuevamente.', codigo: 'SESION_VENCIDA' });
+        }
         req.user = decoded;
         next();
     } catch (error) {
         console.error('❌ Token inválido:', error.message);
-        return res.status(403).json({ error: 'Token inválido o expirado' });
+        if (!(error instanceof jwt.JsonWebTokenError)) return next(error);
+        return res.status(403).json({ error: 'Token inválido o expirado', codigo: 'SESION_VENCIDA' });
     }
 };
 
@@ -39,7 +46,7 @@ export const verifyAdmin = (req, res, next) => {
     next();
 };
 
-export const verifyDocente = (req, res, next) => {
+export const verifyDocente = async (req, res, next) => {
     if (!req.user) {
         return res.status(401).json({ error: 'No autenticado' });
     }
@@ -48,7 +55,14 @@ export const verifyDocente = (req, res, next) => {
         return res.status(403).json({ error: 'Acceso denegado. Se requiere rol de docente' });
     }
 
-    next();
+    try {
+        const [[docente]] = await pool.query('SELECT docente_id, correo FROM DOCENTE WHERE docente_id = ?', [req.user.id ?? null]);
+        if (!docente) return res.status(401).json({ error: 'Tu cuenta docente ya no está disponible. Inicia sesión nuevamente.' });
+        // El ID conserva la sesión al editar el perfil; la identidad de auditoría usa el correo vigente.
+        req.user.correo = docente.correo;
+        req.docente = docente;
+        next();
+    } catch (error) { next(error); }
 };
 
 export const verifyDocenteOAdmin = (req, res, next) => {

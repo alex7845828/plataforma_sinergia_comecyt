@@ -23,7 +23,10 @@ async function request(ruta,token,body,method='GET') {
 }
 
 test('Panel docente: cifras, promedios, archivos y cuenta',async t=>{
+ let docenteTemporal;
  try{
+  const [[cantidadDocentes]]=await pool.query('SELECT COUNT(*) AS total FROM DOCENTE');
+  if (!cantidadDocentes.total) {const [temporal]=await pool.query('INSERT INTO DOCENTE(nombre,apellido,correo,contraseña) VALUES(?,?,?,?)',['Prueba','Temporal',`suite-${randomUUID()}@example.invalid`,'hash-no-login']);docenteTemporal=temporal.insertId;}
   const [[docente]]=await pool.query('SELECT docente_id,correo FROM DOCENTE ORDER BY docente_id LIMIT 1');
   const [[admin]]=await pool.query('SELECT admin_id FROM ADMINISTRADOR WHERE usuario=?',[ADMIN_USUARIO]);
   const token=firmar({id:docente.docente_id,correo:docente.correo,rol:'docente'});
@@ -85,5 +88,5 @@ test('Panel docente: cifras, promedios, archivos y cuenta',async t=>{
    const certificados=await request('/certificados',token);assert.equal(certificados.status,200);
    assert.ok(certificados.data.every(c=>typeof c.archivo_disponible==='boolean'&&!('ruta_certificado' in c)));
   });
- }finally{server.closeAllConnections();await new Promise(r=>server.close(r));await pool.end();}
+ }finally{server.closeAllConnections();await new Promise(r=>server.close(r));if(docenteTemporal)await pool.query('DELETE FROM DOCENTE WHERE docente_id=?',[docenteTemporal]);await pool.end();}
 });
