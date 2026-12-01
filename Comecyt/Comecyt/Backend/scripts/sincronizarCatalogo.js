@@ -12,7 +12,7 @@ try {
   db = await pool.getConnection();
   await db.beginTransaction();
   const [actuales] = await db.query(`
-    SELECT modulo_id, titulo, total_contenidos FROM MODULO ORDER BY modulo_id${aplicar ? " FOR UPDATE" : ""}
+    SELECT modulo_id, titulo, descripcion, total_contenidos FROM MODULO ORDER BY modulo_id${aplicar ? " FOR UPDATE" : ""}
   `);
   const idsDefinidos = new Set(catalogo.map(modulo => modulo.id));
 
@@ -46,9 +46,9 @@ try {
     if (!actual) {
       await db.query("INSERT INTO MODULO (modulo_id, titulo, descripcion, total_contenidos) VALUES (?, ?, ?, ?)",
         [modulo.id, modulo.titulo, modulo.descripcion, modulo.lecciones.length]);
-    } else if (actual.total_contenidos !== modulo.lecciones.length || actual.titulo !== modulo.titulo) {
-      await db.query("UPDATE MODULO SET titulo = ?, total_contenidos = ? WHERE modulo_id = ?",
-        [modulo.titulo, modulo.lecciones.length, modulo.id]);
+    } else if (actual.total_contenidos !== modulo.lecciones.length || actual.titulo !== modulo.titulo || actual.descripcion !== modulo.descripcion) {
+      await db.query("UPDATE MODULO SET titulo = ?, descripcion = ?, total_contenidos = ? WHERE modulo_id = ?",
+        [modulo.titulo, modulo.descripcion, modulo.lecciones.length, modulo.id]);
     }
 
     for (const [indice, leccion] of modulo.lecciones.entries()) {

@@ -14,7 +14,8 @@
     "datos:revisar": "node scripts/revisarSeguimiento.js",
     "admin:renovar-clave": "node scripts/renovarClaveAdmin.js",
     "respaldo:crear": "node scripts/respaldoCompleto.js",
-    "respaldo:verificar": "node scripts/verificarRespaldo.js"
+    "respaldo:verificar": "node scripts/verificarRespaldo.js",
+    "pc:sincronizar": "npm run catalogo:aplicar && npm run datos:preparar && npm run catalogo:revisar && npm run datos:revisar"
   },
   "keywords": [],
   "author": "",

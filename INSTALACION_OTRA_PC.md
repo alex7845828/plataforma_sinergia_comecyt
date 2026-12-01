@@ -73,3 +73,20 @@ Abre la dirección `Local` de Vite (normalmente `http://localhost:5173/login`). 
 Desde `Comecyt`, `npm.cmd run build:web` compila el frontend. Desde `Comecyt/Comecyt/Backend`, `npm.cmd test` ejecuta las pruebas de integración contra la base configurada; usa una base local de pruebas con al menos dos alumnos y un docente. `npm.cmd run datos:revisar` permite revisar el seguimiento sin modificar registros.
 
 Antes de pasar nuevamente de una PC a otra, guarda tus cambios con un commit y súbelos. Los cambios en datos, PDF y configuración privada requieren su propio traslado o una base compartida.
+
+## Actualizar el catálogo después de descargar cambios
+
+Con MySQL encendido y el archivo .env configurado, desde la raíz del repositorio:
+
+```powershell
+git pull --ff-only origin main
+npm.cmd --prefix Comecyt/Comecyt/Backend ci
+npm.cmd --prefix Comecyt/Comecyt/RedesSociales/Comecyt/RedesSociales ci
+cd Comecyt/Comecyt/Backend
+npm.cmd run respaldo:crear
+npm.cmd run pc:sincronizar
+```
+
+El último comando sincroniza módulos, descripciones, lecciones y evaluaciones con el catálogo versionado, prepara el seguimiento y revisa incidencias. Conserva cuentas, resultados e historial y se detiene ante IDs incompatibles. Si falla, no borres tablas ni importes el esquema vacío para forzarlo.
+
+La actualización del catálogo no copia las cuentas, calificaciones ni PDF de otra PC. Para que ambos equipos tengan también esos mismos datos, traslada el respaldo completo por un medio privado según las instrucciones anteriores. Las mejoras que siguen en integración están documentadas en AVANCE_2026-12-01.md.
