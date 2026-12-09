@@ -1,9 +1,9 @@
-import { useState, useEffect } from "react";
+import useAviso from '../../hooks/useAviso';
+import { useState, useEffect, useCallback } from "react";
 import { useNavigate } from "react-router-dom";
 import axios from "../../context/api";
 import "../../Css/modulo_1_contenido_2.css";
 
-import placeholder from "../../assets/placeholder.png";
 import requisitosImg from "../../assets/requisitos.png";
 import paso1Img from "../../assets/paso1.png";
 import paso2Img from "../../assets/paso2.png";
@@ -35,14 +35,10 @@ export default function ContenidoCrearCorreoGmail() {
 
   // ✅ CAMBIO 1: States nuevos para el fix
   const [totalContenidos, setTotalContenidos] = useState(8);
-  const [modulos, setModulos] = useState([]);
+  const [, setModulos] = useState([]);
 
   // 🔔 Notificaciones tipo toast
-  const [toast, setToast] = useState({
-    visible: false,
-    message: "",
-    type: "info", // "success" | "error" | "info"
-  });
+  const [toast, setToast] = useAviso();
 
   const navigate = useNavigate();
   const [progresoCargado, setProgresoCargado] = useState(false);
@@ -53,12 +49,12 @@ export default function ContenidoCrearCorreoGmail() {
     console.log("🔥 SÍ ENTRA AL COMPONENTE Contenido2");
   }, []);
 
-  const showToast = (message, type = "info") => {
+  const showToast = useCallback((message, type = "info") => {
     setToast({ visible: true, message, type });
     setTimeout(() => {
       setToast((t) => ({ ...t, visible: false }));
     }, 2500);
-  };
+  }, [setToast]);
 
   // ✅ CAMBIO 2: useEffect modificado con setModulos y setTotalContenidos
   useEffect(() => {
@@ -91,7 +87,7 @@ export default function ContenidoCrearCorreoGmail() {
     };
 
     cargarProgreso();
-  }, []);
+  }, [showToast]);
 
   // 2️⃣ Timer de 2 minutos (si no está en modo libre)
   useEffect(() => {

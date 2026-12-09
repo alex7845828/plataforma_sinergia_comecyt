@@ -1,5 +1,6 @@
+import useAviso from '../../hooks/useAviso';
 // src/components/contenidos/modulo_1_contenido_3.jsx
-import { useEffect, useState } from "react";
+import { useEffect, useState, useCallback } from "react";
 import { useNavigate } from "react-router-dom";
 import axios from "../../context/api";
 import "../../Css/modulo_1_contenido_3.css";
@@ -12,7 +13,6 @@ export default function ContenidoGmailTopBar() {
   // 👉 Quiz
   const [quizAnswered, setQuizAnswered] = useState(false);
   const [quizScore, setQuizScore] = useState(0);
-  const [quizFeedback, setQuizFeedback] = useState({});
 
   // 👉 Navegación / restricciones
   const [tiempoRestante, setTiempoRestante] = useState(120);
@@ -22,14 +22,10 @@ export default function ContenidoGmailTopBar() {
 
   // ✅ CAMBIO 1: States nuevos para el fix
   const [totalContenidos, setTotalContenidos] = useState(8);
-  const [modulos, setModulos] = useState([]);
+  const [, setModulos] = useState([]);
 
   // 🔔 Notificaciones tipo toast
-  const [toast, setToast] = useState({
-    visible: false,
-    message: "",
-    type: "info", // "success" | "error" | "info"
-  });
+  const [toast, setToast] = useAviso();
 
   const navigate = useNavigate();
   const [progresoCargado, setProgresoCargado] = useState(false);
@@ -40,12 +36,12 @@ export default function ContenidoGmailTopBar() {
     console.log("🔥 SÍ ENTRA AL COMPONENTE Contenido3");
   }, []);
 
-  const showToast = (message, type = "info") => {
+  const showToast = useCallback((message, type = "info") => {
     setToast({ visible: true, message, type });
     setTimeout(() => {
       setToast((t) => ({ ...t, visible: false }));
     }, 2500);
-  };
+  }, [setToast]);
 
   // ✅ CAMBIO 2: useEffect modificado con setModulos y setTotalContenidos
   useEffect(() => {
@@ -78,7 +74,7 @@ export default function ContenidoGmailTopBar() {
     };
 
     cargarProgreso();
-  }, []);
+  }, [showToast]);
 
   // ⏱️ Timer de 2 minutos
   useEffect(() => {

@@ -1,3 +1,4 @@
+import useEstadoAlerta from '../../hooks/useEstadoAlerta';
 import { useState } from "react";
 import { Download } from "lucide-react";
 import { useAuth } from "../../context/auth";
@@ -6,7 +7,7 @@ import "../../Css/PanelAlumno.css";
 export default function DescargarConstancia({ moduloId, emitida = false }) {
   const { api } = useAuth();
   const [generando, setGenerando] = useState(false);
-  const [error, setError] = useState("");
+  const [error, setError] = useEstadoAlerta('', 'error');
 
   async function descargar() {
     setGenerando(true);

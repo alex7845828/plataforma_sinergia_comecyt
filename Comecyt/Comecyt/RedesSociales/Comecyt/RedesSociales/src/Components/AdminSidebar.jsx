@@ -6,6 +6,9 @@ const enlaces = [
   { ruta: "/admin/inicio", texto: "Vista general", Icono: ChartNoAxesColumn },
   { ruta: "/admin/usuarios", texto: "Usuarios", Icono: Users },
   { ruta: "/admin/docentes", texto: "Docentes", Icono: Presentation },
+  { ruta: "/admin/grupos", texto: "Grupos y acceso", Icono: BookOpen },
+  { ruta: "/admin/revisiones", texto: "Publicar contenidos", Icono: BookOpen },
+  { ruta: "/admin/sistema", texto: "Sistema", Icono: BookOpen },
   { ruta: "/admin/modulos", texto: "Módulos", Icono: BookOpen },
 ];
 

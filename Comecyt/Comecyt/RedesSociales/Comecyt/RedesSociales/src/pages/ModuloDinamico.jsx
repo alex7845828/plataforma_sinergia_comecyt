@@ -1,10 +1,11 @@
+import ComplementoLeccion from '../Components/ComplementoLeccion.jsx';
 import TutorIA from '../Components/TutorIA';
 import { lazy, Suspense, useEffect, useState } from "react";
 import { Link, Navigate, useParams, useNavigate } from "react-router-dom";
 import { useAuth } from "../context/auth";
 import { useGuardarProgreso } from "../hooks/useGuardarProgreso";
 import { MODULOS } from "../curso/catalogo";
-import { Toaster } from "react-hot-toast";
+
 import DescargarConstancia from "../Components/common/DescargarConstancia";
 import ApoyoAprendizaje from "../Components/ApoyoAprendizaje";
 
@@ -73,7 +74,7 @@ function Leccion({ modulo, tema }) {
 
     return (
         <div className="modulo-dinamico-wrapper" style={{ paddingBottom: '40px' }}>
-            <Toaster position="top-center" />
+
             {acceso.vistaPrevia && <p role="status" style={{ textAlign: "center" }}>Vista previa · El avance y los intentos de esta sesión no se guardan.</p>}
             {estadoGuardado === 'guardando' && <p role="status">Guardando avance…</p>}
             {estadoGuardado === 'guardado' && <p role="status">Avance guardado correctamente.</p>}
@@ -82,6 +83,7 @@ function Leccion({ modulo, tema }) {
             <Suspense fallback={<div>Cargando lección...</div>}>
                 <Componente onComplete={manejarRetoCompletado} navigate={navigate} moduloId={moduloId} numContenido={numContenido} numeroModulo={modulo.numero} tituloModulo={modulo.titulo} vistaPrevia={acceso.vistaPrevia} />
             </Suspense>
+            {!tema.evaluacion && <ComplementoLeccion key={moduloId + ":" + numContenido} modulo={moduloId} numero={numContenido} />}
             <TutorIA moduloId={moduloId} numero={numContenido} evaluacion={tema.evaluacion === true} />
             {esUltimaLeccion && temaCompletado && !acceso.vistaPrevia && (
                 <div style={{ display: "grid", justifyContent: "center", marginTop: 24 }}>

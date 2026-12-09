@@ -16,7 +16,9 @@ export const verifyToken = async (req, res, next) => {
     }
 
     try {
-        const decoded = jwt.verify(token, JWT_SECRET);
+        const decoded = jwt.verify(token, JWT_SECRET, {algorithms:['HS256']});
+        const rol=decoded.rol||decoded.role;
+        if(!['admin','docente','alumno'].includes(rol)||!Number.isInteger(decoded.id)||decoded.id<1||typeof decoded.correo!=='string'||(decoded.rol&&decoded.role&&decoded.rol!==decoded.role))return res.status(401).json({error:'Sesión no válida.',codigo:'SESION_VENCIDA'});
         if ((decoded.rol === 'admin' || decoded.role === 'admin') && !esSesionAdminAutorizada(decoded)) {
             return res.status(403).json({ error: 'La sesión administrativa ya no está autorizada. Inicia sesión de nuevo.' });
         }

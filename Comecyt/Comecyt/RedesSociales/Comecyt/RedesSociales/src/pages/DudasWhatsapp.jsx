@@ -1,4 +1,6 @@
-import { useState, useEffect } from 'react';
+import useEstadoAlerta from '../hooks/useEstadoAlerta';
+import {avisar} from '../services/alertas';
+import { useCallback, useState, useEffect } from 'react';
 import axios from 'axios';
 
 const DudasWhatsapp = () => {
@@ -6,14 +8,15 @@ const DudasWhatsapp = () => {
     const [stats, setStats] = useState({ total: 0, nuevas: 0, respondidas: 0, cerradas: 0 });
     const [filtro, setFiltro] = useState('todas');
     const [cargando, setCargando] = useState(true);
-    const [error, setError] = useState('');
+    const [error, setError] = useEstadoAlerta('', 'error');
 
     const API_URL = `${import.meta.env.VITE_API_URL || ""}/api/dudas`;
 
-    const cargarDudas = async () => {
+    const cargarDudas = useCallback(async (signal) => {
         try {
             setError('');
-            const { data } = await axios.get(API_URL);
+            const { data } = await axios.get(API_URL, { signal });
+            if (signal?.aborted) return;
 
             // Tu API regresa {dudas: [...], stats: {...}}
             setDudas(data.dudas || []);
@@ -21,18 +24,24 @@ const DudasWhatsapp = () => {
 
             console.log('✅ Dudas:', data.dudas);
         } catch (error) {
+            if (signal?.aborted) return;
             console.error('Error:', error);
             setError('No se pudo conectar al servidor');
         } finally {
-            setCargando(false);
+            if (!signal?.aborted) setCargando(false);
         }
-    };
+    }, [API_URL, setError]);
 
     useEffect(() => {
-        cargarDudas();
-        const interval = setInterval(cargarDudas, 10000);
-        return () => clearInterval(interval);
-    }, []);
+        const control = new AbortController();
+        let timer;
+        const consultar = async () => {
+            await cargarDudas(control.signal);
+            if (!control.signal.aborted) timer = setTimeout(consultar, 10000);
+        };
+        void consultar();
+        return () => { control.abort(); clearTimeout(timer); };
+    }, [cargarDudas]);
 
     const cambiarEstado = async (id, nuevoEstado) => {
         try {
@@ -40,7 +49,7 @@ const DudasWhatsapp = () => {
             cargarDudas();
         } catch (error) {
             console.error('Error actualizando:', error);
-            alert('Error al actualizar el estado');
+            avisar('Error al actualizar el estado');
         }
     };
 

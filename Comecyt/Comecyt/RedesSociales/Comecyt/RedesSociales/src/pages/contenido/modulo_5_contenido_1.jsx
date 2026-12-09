@@ -1,3 +1,4 @@
+import {avisar} from '../../services/alertas';
 // src/pages/contenido/modulo_5_contenido_1.jsx
 import { useEffect, useState } from "react";
 import { useNavigate } from "react-router-dom";
@@ -31,7 +32,7 @@ function RetoFormularioModulo5_1() {
     const [calificacion, setCalificacion] = useState(0);
     const [mostrarResultados, setMostrarResultados] = useState(false);
     const [totalContenidos, setTotalContenidos] = useState(15);
-    const [modulos, setModulos] = useState([]);
+    const [, setModulos] = useState([]);
     const [progresoCargado, setProgresoCargado] = useState(false);
     const [guardando, setGuardando] = useState(false);
 
@@ -46,9 +47,7 @@ function RetoFormularioModulo5_1() {
     const navigate = useNavigate();
 
     const {
-        completeActivity,
-        isActivityCompleted,
-        guardarProgresoBackend
+        completeActivity
     } = useCourseProgress();
 
     const lanzarConfeti = () => {
@@ -135,7 +134,7 @@ function RetoFormularioModulo5_1() {
 
     const enviarFormulario = () => {
         if (!todasContestadas) {
-            alert("Por favor responde todas las preguntas antes de enviar");
+            avisar("Por favor responde todas las preguntas antes de enviar");
             return;
         }
 
@@ -175,11 +174,11 @@ function RetoFormularioModulo5_1() {
                     navigate(`/modulo/${MODULO_ID}/contenido/${NUM_CONTENIDO + 1}`);
                 }
             } else {
-                alert('Error al guardar progreso. Intenta de nuevo.');
+                avisar('Error al guardar progreso. Intenta de nuevo.');
             }
         } catch (err) {
             console.error("❌ Error guardando:", err.response?.data || err);
-            alert('Error de conexión al guardar progreso');
+            avisar('Error de conexión al guardar progreso');
         } finally {
             setGuardando(false);
         }

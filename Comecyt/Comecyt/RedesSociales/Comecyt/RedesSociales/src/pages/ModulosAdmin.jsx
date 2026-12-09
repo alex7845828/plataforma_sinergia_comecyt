@@ -1,5 +1,7 @@
+import useEstadoAlerta from '../hooks/useEstadoAlerta';
+import useAviso from '../hooks/useAviso';
 // src/pages/ModulosAdmin.jsx
-import { useEffect, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
 import { useAuth } from "../context/auth";
 import "../Css/ModulosAdmin.css";
 import { BookOpen, Pencil } from "lucide-react";
@@ -10,7 +12,7 @@ export default function ModulosAdmin() {
   const { api } = useAuth();
   const [modulos, setModulos] = useState([]);
   const [loading, setLoading] = useState(true);
-  const [error, setError] = useState("");
+  const [error, setError] = useEstadoAlerta('', 'error');
 
   const [editing, setEditing] = useState(null); // id módulo
   const [form, setForm] = useState({
@@ -19,18 +21,14 @@ export default function ModulosAdmin() {
   });
 
   // 🔔 Toast notificaciones
-  const [toast, setToast] = useState({
-    visible: false,
-    message: "",
-    type: "info", // "success" | "error" | "info"
-  });
+  const [toast, setToast] = useAviso();
 
-  const showToast = (message, type = "info") => {
+  const showToast = useCallback((message, type = "info") => {
     setToast({ visible: true, message, type });
     setTimeout(() => {
       setToast((t) => ({ ...t, visible: false }));
     }, 2500);
-  };
+  }, [setToast]);
 
   useEffect(() => {
   const cargarModulos = async () => {
@@ -56,7 +54,7 @@ export default function ModulosAdmin() {
   };
 
     cargarModulos();
-  }, [api]);
+  }, [api, setError, showToast]);
 
   const abrirEdicion = (m) => {
     setEditing(m.modulo_id);

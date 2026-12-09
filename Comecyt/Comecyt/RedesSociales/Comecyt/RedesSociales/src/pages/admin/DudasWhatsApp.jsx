@@ -1,4 +1,6 @@
-import React, { useState, useEffect, useContext } from 'react';
+import useEstadoAlerta from '../../hooks/useEstadoAlerta';
+import {avisar} from '../../services/alertas';
+import React, { useCallback, useState, useEffect, useContext } from 'react';
 import axios from 'axios';
 import { AuthContext } from '../../context/auth';
 import { useNavigate } from 'react-router-dom';
@@ -7,27 +9,29 @@ function DudasWhatsApp() {
     const [dudas, setDudas] = useState([]);
     const [stats, setStats] = useState({ total: 0, nuevas: 0, respondidas: 0, cerradas: 0 });
     const [cargando, setCargando] = useState(true);
-    const [error, setError] = useState('');
+    const [error, setError] = useEstadoAlerta('', 'error');
     const { logout } = useContext(AuthContext);
     const navigate = useNavigate();
     const API_URL = import.meta.env.VITE_API_URL || '';
 
-    const cargarDudas = async () => {
+    const cargarDudas = useCallback(async (signal) => {
         try {
             const token = localStorage.getItem('token'); // ✅ AGREGUÉ ESTA LÍNEA
             const response = await axios.get(`${API_URL}/api/dudas`, { // ✅ AGREGUÉ HEADERS
-                headers: { Authorization: `Bearer ${token}` }
+                headers: { Authorization: `Bearer ${token}` }, signal
             });
+            if (signal?.aborted) return;
             setDudas(response.data.dudas || []);
             setStats(response.data.stats || {});
         } catch (err) {
+            if (signal?.aborted) return;
             setError('Error: ' + err.message);
             if (err.response?.status === 401) { // ✅ AGREGUÉ ESTO
                 logout();
                 navigate('/login');
             }
-        } finally { setCargando(false); }
-    };
+        } finally { if (!signal?.aborted) setCargando(false); }
+    }, [API_URL, logout, navigate, setError]);
 
     const actualizarEstado = async (id, nuevoEstado) => {
         try {
@@ -38,7 +42,7 @@ function DudasWhatsApp() {
             cargarDudas(); // recarga
         } catch (err) {
             console.error(err);
-            alert('No se pudo actualizar: ' + err.message);
+            avisar('No se pudo actualizar: ' + err.message);
             if (err.response?.status === 401) { // ✅ AGREGUÉ ESTO
                 logout();
                 navigate('/login');
@@ -47,10 +51,15 @@ function DudasWhatsApp() {
     };
 
     useEffect(() => {
-        cargarDudas();
-        const intervalo = setInterval(cargarDudas, 5000);
-        return () => clearInterval(intervalo);
-    }, []);
+        const control = new AbortController();
+        let timer;
+        const consultar = async () => {
+            await cargarDudas(control.signal);
+            if (!control.signal.aborted) timer = setTimeout(consultar, 5000);
+        };
+        void consultar();
+        return () => { control.abort(); clearTimeout(timer); };
+    }, [cargarDudas]);
 
     const formatearFecha = (fecha) => new Date(fecha).toLocaleString('es-MX');
     const getColorEstado = (estado) => ({ nueva: '#ff4444', respondida: '#ffaa00', cerrada: '#00C851' }[estado] || '#666');

@@ -9,6 +9,7 @@ import '../Css/GestionModerna.css';
 const enlaces = [
   { ruta: "/docente/inicio", texto: "Vista general", Icono: LayoutDashboard },
   { ruta: "/docente/alumnos", texto: "Alumnos", Icono: Users },
+  { ruta: "/docente/proyectos", texto: "Proyectos", Icono: BookOpenCheck },
   { ruta: "/docente/calificaciones", texto: "Calificaciones", Icono: BookOpenCheck },
   { ruta: "/docente/certificados", texto: "Certificados", Icono: Award },
   { ruta: "/docente/perfil", texto: "Mi perfil", Icono: UserRound },

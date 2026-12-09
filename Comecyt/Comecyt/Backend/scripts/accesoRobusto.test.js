@@ -14,7 +14,7 @@ import {ADMIN_USUARIO, ADMIN_VERSION} from '../config/administrador.js';
 import { JWT_SECRET } from '../config/seguridad.js';
 
  test('Acceso canónico, sesiones compatibles y rutas retiradas', async () => {
- const app=express();app.use(express.json());app.use('/auth',authRoutes);app.use('/alumno',alumnoRoutes);app.use('/certificados',certificados);app.use('/docente',docenteRoutes);app.use('/admin',adminRoutes);
+ const app=express();const ipPrueba='prueba-'+randomUUID();app.use((req,_res,next)=>{Object.defineProperty(req,'ip',{value:ipPrueba});next();});app.use(express.json());app.use('/auth',authRoutes);app.use('/alumno',alumnoRoutes);app.use('/certificados',certificados);app.use('/docente',docenteRoutes);app.use('/admin',adminRoutes);
  const server=app.listen(0,'127.0.0.1');await new Promise(r=>server.once('listening',r));
  const correo=`audit-${randomUUID()}@example.invalid`;let id;
  const call=(path,body,token,method='POST')=>fetch(`http://127.0.0.1:${server.address().port}${path}`,{method,headers:{'Content-Type':'application/json',...(token?{Authorization:'Bearer '+token}:{})},...(body?{body:JSON.stringify(body)}:{})});
@@ -26,6 +26,7 @@ import { JWT_SECRET } from '../config/seguridad.js';
   const res=await call(ruta,{correo:' '+correo.toUpperCase()+' ',contraseña:'Actual123!'});assert.equal(res.status,200);
   const data=await res.json();const claims=jwt.verify(data.token,JWT_SECRET);assert.equal(claims.id,id);assert.ok(claims.exp);
   assert.equal((await call('/alumno/datos',{},data.token)).status,200);
+  const sesion=await call('/auth/sesion',null,data.token,'GET');assert.equal(sesion.status,200);const identidad=await sesion.json();assert.equal(identidad.role,'alumno');assert.equal(identidad.user.id,id);
  }
  for(const ruta of ['fix-docente','fix-admin','fix-saul'])assert.equal((await call('/auth/'+ruta,null,null,'GET')).status,410);
  assert.equal((await call('/auth/registrar',{nombre:{},apellido:'Prueba',correo,contraseña:123,rol:'alumno'})).status,400);
@@ -41,11 +42,15 @@ import { JWT_SECRET } from '../config/seguridad.js';
  for(const rol of ['alumno','docente']) {
   const temporal=`registro-${randomUUID()}@example.invalid`;
   try {
-   assert.equal((await call('/auth/registrar',{...base,correo:temporal,rol})).status,200);
-   const acceso=await call('/auth/login',{correo:temporal,contraseña:base.contraseña,rol});assert.equal(acceso.status,200);
+   if(rol==='docente'){assert.equal((await call('/auth/registrar',{...base,correo:temporal,rol})).status,403);await pool.query('INSERT INTO DOCENTE(nombre,apellido,correo,contraseña) VALUES(?,?,?,?)',['Prueba','Temporal',temporal,await bcrypt.hash(base.contraseña,4)]);}else assert.equal((await call('/auth/registrar',{...base,correo:temporal,rol})).status,200);
+   const acceso=await call('/auth/login',{correo:temporal,contraseña:base.contraseña});assert.equal(acceso.status,200);
+   const recuperacion=await call('/auth/recuperacion',{correo:temporal});assert.equal(recuperacion.status,202);
+   const desconocida=await call('/auth/recuperacion',{correo:'ausente-'+randomUUID()+'@example.invalid'});assert.deepEqual(await recuperacion.json(),await desconocida.json());
+   await call('/auth/recuperacion',{correo:temporal});
+   const [[solicitudes]]=await pool.query('SELECT COUNT(*) total FROM recuperaciones_acceso WHERE correo=? AND rol=?',[temporal,rol]);assert.equal(solicitudes.total,1);
    const sesion=await acceso.json();assert.equal(sesion.role,rol);
    if(rol==='docente') assert.equal((await call('/docente/panel',null,sesion.token,'GET')).status,200);
-  } finally {await pool.query('DELETE FROM '+(rol==='alumno'?'ALUMNO':'DOCENTE')+' WHERE correo=?',[temporal]);}
+  } finally {await pool.query('DELETE FROM recuperaciones_acceso WHERE correo=?',[temporal]);await pool.query('DELETE FROM '+(rol==='alumno'?'ALUMNO':'DOCENTE')+' WHERE correo=?',[temporal]);}
  }
  const correoLegacy=`legacy-${randomUUID()}@example.invalid`;
  try {

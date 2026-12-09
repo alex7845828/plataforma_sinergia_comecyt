@@ -1,5 +1,6 @@
+import useAviso from '../../hooks/useAviso';
 // src/components/contenidos/modulo_1_contenido_4.jsx
-import { useEffect, useState } from "react";
+import { useEffect, useState, useCallback } from "react";
 import { useNavigate } from "react-router-dom";
 import axios from "../../context/api";
 import "../../Css/modulo_1_contenido_4.css";
@@ -22,14 +23,10 @@ export default function ContenidoGmailPanelYRedaccion() {
 
   // ✅ CAMBIO 1: States nuevos para el fix
   const [totalContenidos, setTotalContenidos] = useState(8);
-  const [modulos, setModulos] = useState([]);
+  const [, setModulos] = useState([]);
 
   // 🔔 Notificaciones tipo toast
-  const [toast, setToast] = useState({
-    visible: false,
-    message: "",
-    type: "info", // "success" | "error" | "info"
-  });
+  const [toast, setToast] = useAviso();
 
   const navigate = useNavigate();
   const [progresoCargado, setProgresoCargado] = useState(false);
@@ -39,12 +36,12 @@ export default function ContenidoGmailPanelYRedaccion() {
     console.log("🔥 SÍ ENTRA AL COMPONENTE Contenido4");
   }, []);
 
-  const showToast = (message, type = "info") => {
+  const showToast = useCallback((message, type = "info") => {
     setToast({ visible: true, message, type });
     setTimeout(() => {
       setToast((t) => ({ ...t, visible: false }));
     }, 2500);
-  };
+  }, [setToast]);
 
   // ✅ CAMBIO 2: useEffect modificado con setModulos y setTotalContenidos
   useEffect(() => {
@@ -79,7 +76,7 @@ export default function ContenidoGmailPanelYRedaccion() {
     };
 
     cargarProgreso();
-  }, []);
+  }, [showToast]);
 
   // ================== TIMER 2 MIN ==================
   useEffect(() => {

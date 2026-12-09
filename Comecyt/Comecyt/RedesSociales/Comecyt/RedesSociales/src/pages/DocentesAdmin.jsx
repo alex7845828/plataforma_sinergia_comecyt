@@ -1,3 +1,5 @@
+import useEstadoAlerta from '../hooks/useEstadoAlerta';
+import useAviso from '../hooks/useAviso';
 // src/pages/DocentesAdmin.jsx
 import { useCallback, useEffect, useState } from "react";
 import { useAuth } from "../context/auth";
@@ -10,7 +12,7 @@ export default function DocentesAdmin() {
   const navigate = useNavigate();
   const [docentes, setDocentes] = useState([]);
   const [loading, setLoading] = useState(true);
-  const [error, setError] = useState("");
+  const [error, setError] = useEstadoAlerta('', 'error');
 
   const [editing, setEditing] = useState(null); // id del docente en edición
   const [form, setForm] = useState({
@@ -23,6 +25,8 @@ export default function DocentesAdmin() {
 
   // 🔹 estado para CREAR docente
   const [showCreate, setShowCreate] = useState(false);
+  const [creando, setCreando] = useState(false);
+  const [errorCrear, setErrorCrear] = useState("");
   const [createForm, setCreateForm] = useState({
     nombre: "",
     apellido: "",
@@ -34,18 +38,14 @@ export default function DocentesAdmin() {
   const [showConfirmPass, setShowConfirmPass] = useState(false);
 
   // 🔔 Toast notificaciones
-  const [toast, setToast] = useState({
-    visible: false,
-    message: "",
-    type: "info", // "success" | "error" | "info"
-  });
+  const [toast, setToast] = useAviso();
 
   const showToast = useCallback((message, type = "info") => {
     setToast({ visible: true, message, type });
     setTimeout(() => {
       setToast((t) => ({ ...t, visible: false }));
     }, 2500);
-  }, []);
+  }, [setToast]);
 
   const cargarDocentes = useCallback(async () => {
     try {
@@ -70,7 +70,7 @@ export default function DocentesAdmin() {
     } finally {
       setLoading(false);
     }
-  }, [api, showToast]);
+  }, [api, showToast, setError]);
 
   useEffect(() => {
     cargarDocentes();
@@ -145,6 +145,7 @@ export default function DocentesAdmin() {
   // ===== CREAR DOCENTE =====
   const abrirCrear = () => {
     setShowCreate(true);
+    setErrorCrear("");
     setCreateForm({
       nombre: "",
       apellido: "",
@@ -157,17 +158,22 @@ export default function DocentesAdmin() {
   };
 
   const cerrarCrear = () => {
+    if (creando) return;
     setShowCreate(false);
+    setCreateForm({ nombre: "", apellido: "", correo: "", password: "", confirm: "" });
   };
 
   const crearDocente = async (e) => {
     e.preventDefault();
 
+    if (creando) return;
     if (createForm.password !== createForm.confirm) {
-      showToast("Las contraseñas no coinciden.", "error");
+      setErrorCrear("Las contraseñas no coinciden.");
       return;
     }
 
+    setCreando(true);
+    setErrorCrear("");
     try {
       await api.post("/api/admin/docentes", {
         nombre: createForm.nombre,
@@ -176,16 +182,15 @@ export default function DocentesAdmin() {
         contraseña: createForm.password,
       });
 
+      setShowCreate(false);
+      setCreateForm({ nombre: "", apellido: "", correo: "", password: "", confirm: "" });
       await cargarDocentes();
-      cerrarCrear();
       showToast("Docente creado correctamente ✅", "success");
     } catch (err) {
       console.error(err);
-      showToast(
-        err.response?.data?.message ||
-          "Error al crear el docente. Verifica los datos.",
-        "error"
-      );
+      setErrorCrear(err.response?.data?.message || err.response?.data?.error || "No se pudo crear el docente. Verifica si ya aparece en la lista antes de reintentar.");
+    } finally {
+      setCreando(false);
     }
   };
 
@@ -283,12 +288,14 @@ export default function DocentesAdmin() {
       {/* Modal CREAR docente */}
       {showCreate && (
         <div className="edit-overlay">
-          <div className="edit-modal">
-            <h2>Crear nuevo docente</h2>
+          <div className="edit-modal" role="dialog" aria-modal="true" aria-labelledby="titulo-crear-docente">
+            <h2 id="titulo-crear-docente">Crear nuevo docente</h2>
+            <p>Comparte la contraseña inicial con el docente por un medio privado.</p>
+            {errorCrear && <p role="alert" className="error-msg">{errorCrear}</p>}
             <form onSubmit={crearDocente} className="edit-form">
               <div className="form-row">
-                <label>Nombre</label>
-                <input
+                <label htmlFor="nuevo-docente-nombre">Nombre</label>
+                <input id="nuevo-docente-nombre" maxLength={100}
                   type="text"
                   value={createForm.nombre}
                   onChange={(e) =>
@@ -299,8 +306,8 @@ export default function DocentesAdmin() {
               </div>
 
               <div className="form-row">
-                <label>Apellido</label>
-                <input
+                <label htmlFor="nuevo-docente-apellido">Apellido</label>
+                <input id="nuevo-docente-apellido" maxLength={100}
                   type="text"
                   value={createForm.apellido}
                   onChange={(e) =>
@@ -311,8 +318,8 @@ export default function DocentesAdmin() {
               </div>
 
               <div className="form-row">
-                <label>Correo</label>
-                <input
+                <label htmlFor="nuevo-docente-correo">Correo</label>
+                <input id="nuevo-docente-correo" maxLength={150}
                   type="email"
                   value={createForm.correo}
                   onChange={(e) =>
@@ -324,9 +331,10 @@ export default function DocentesAdmin() {
 
               {/* Contraseña */}
               <div className="form-row pass-row">
-                <label>Contraseña</label>
+                <label htmlFor="nuevo-docente-clave">Contraseña inicial (mínimo 6 caracteres)</label>
                 <div className="pass-wrapper">
                   <input
+                    id="nuevo-docente-clave" minLength={6} autoComplete="new-password"
                     className="pass-input"
                     type={showPass ? "text" : "password"}
                     value={createForm.password}
@@ -338,6 +346,7 @@ export default function DocentesAdmin() {
                   <button
                     type="button"
                     className="pass-toggle"
+                    aria-label={showPass ? "Ocultar contraseña" : "Mostrar contraseña"}
                     onClick={() => setShowPass((v) => !v)}
                   >
                     {showPass ? "🙈" : "👁"}
@@ -347,9 +356,10 @@ export default function DocentesAdmin() {
 
               {/* Confirmar contraseña */}
               <div className="form-row pass-row">
-                <label>Confirmar contraseña</label>
+                <label htmlFor="nuevo-docente-confirmacion">Confirmar contraseña</label>
                 <div className="pass-wrapper">
                   <input
+                    id="nuevo-docente-confirmacion" minLength={6} autoComplete="new-password"
                     className="pass-input"
                     type={showConfirmPass ? "text" : "password"}
                     value={createForm.confirm}
@@ -361,6 +371,7 @@ export default function DocentesAdmin() {
                   <button
                     type="button"
                     className="pass-toggle"
+                    aria-label={showConfirmPass ? "Ocultar confirmación" : "Mostrar confirmación"}
                     onClick={() => setShowConfirmPass((v) => !v)}
                   >
                     {showConfirmPass ? "🙈" : "👁"}
@@ -372,12 +383,12 @@ export default function DocentesAdmin() {
                 <button
                   type="button"
                   className="btn-secondary"
-                  onClick={cerrarCrear}
+                  onClick={cerrarCrear} disabled={creando}
                 >
                   Cancelar
                 </button>
-                <button type="submit" className="btn-primary">
-                  Crear docente
+                <button type="submit" className="btn-primary" disabled={creando}>
+                  {creando ? "Creando…" : "Crear docente"}
                 </button>
               </div>
             </form>

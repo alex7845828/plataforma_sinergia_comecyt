@@ -1,6 +1,6 @@
 import { useRef, useState } from 'react';
 import { useAuth } from '../context/auth';
-import { toast } from 'react-hot-toast';
+import { toast } from '../services/alertas';
 
 export const useGuardarProgreso = (numContenido, moduloId) => {
   const { api } = useAuth();

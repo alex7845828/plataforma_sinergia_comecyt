@@ -1,4 +1,5 @@
-import { useEffect, useState } from "react";
+import useAviso from '../../hooks/useAviso';
+import { useEffect, useState, useCallback } from "react";
 import { useNavigate } from "react-router-dom";
 import axios from "../../context/api";
 import "../../Css/modulo_1_contenido_6.css";
@@ -16,25 +17,21 @@ export default function ContenidoGmailBarraYPaginacion() {
   const [timerTerminado, setTimerTerminado] = useState(false);
   const [scrolledBottom, setScrolledBottom] = useState(false);
   const [gated, setGated] = useState(true);
-  const [progreso, setProgreso] = useState(0);
+  const [, setProgreso] = useState(0);
 
   // 🔔 Notificaciones tipo toast
-  const [toast, setToast] = useState({
-    visible: false,
-    message: "",
-    type: "info", // "success" | "error" | "info"
-  });
+  const [toast, setToast] = useAviso();
 
   const navigate = useNavigate();
-  const [progresoCargado, setProgresoCargado] = useState(false);
+  const [, setProgresoCargado] = useState(false);
   const [guardando, setGuardando] = useState(false);
 
-  const showToast = (message, type = "info") => {
+  const showToast = useCallback((message, type = "info") => {
     setToast({ visible: true, message, type });
     setTimeout(() => {
       setToast((prev) => ({ ...prev, visible: false }));
     }, 2500);
-  };
+  }, [setToast]);
 
   // 🧠 obtener progreso del alumno para saber si aplica timer o no
   useEffect(() => {
@@ -82,7 +79,7 @@ export default function ContenidoGmailBarraYPaginacion() {
     };
 
     fetchProgreso();
-  }, []);
+  }, [showToast]);
 
   // ⏱️ Timer de 2 minutos (solo si está bloqueado)
   useEffect(() => {

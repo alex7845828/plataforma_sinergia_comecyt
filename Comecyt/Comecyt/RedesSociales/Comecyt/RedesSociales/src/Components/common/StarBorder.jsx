@@ -12,6 +12,8 @@ const StarBorder = ({
     children,
     ...rest
 }) => {
+    void Component; // ESLint base no cuenta el componente usado en JSX.
+    void thickness; // Esta propiedad se consume aquí y el grosor lo define el CSS.
     return (
         <Component
             className={`star-border-container ${className}`}

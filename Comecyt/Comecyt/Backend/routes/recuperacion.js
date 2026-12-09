@@ -6,12 +6,14 @@ import { limitarAcceso } from '../middleware/limitarAcceso.js';
 const router=express.Router();
 const generico={mensaje:'Si los datos corresponden a una cuenta, administración recibirá la solicitud. Contacta al responsable para verificar tu identidad y obtener un código temporal.'};
 router.post('/recuperacion',limitarAcceso({limite:20,minutos:60,ambito:'recuperacion'}),async(req,res)=>{
- const {rol}=req.body;const correo=typeof req.body.correo==='string'?req.body.correo.trim().toLowerCase():'';
- if(!['alumno','docente'].includes(rol)||!correo||correo.length>150)return res.status(400).json({error:'Indica tu correo y el perfil de tu cuenta.'});
- const tabla=rol==='alumno'?'ALUMNO':'DOCENTE', columna=rol==='alumno'?'alumno_id':'docente_id';
+ const correo=typeof req.body.correo==='string'?req.body.correo.trim().toLowerCase():'';
+ if(!correo||correo.length>150)return res.status(400).json({error:'Indica el correo de tu cuenta.'});
+ // La respuesta pública es idéntica exista o no la cuenta; no revela su rol.
+ for(const [rol,tabla,columna] of [['alumno','ALUMNO','alumno_id'],['docente','DOCENTE','docente_id']]){
  const [[cuenta]]=await pool.query(`SELECT ${columna} AS id FROM ${tabla} WHERE correo=?`,[correo]);
- if(cuenta){const [[existe]]=await pool.query("SELECT solicitud_id FROM recuperaciones_acceso WHERE rol=? AND cuenta_id=? AND estado='pendiente' LIMIT 1",[rol,cuenta.id]);
+ if(cuenta){const [[existe]]=await pool.query("SELECT solicitud_id FROM recuperaciones_acceso WHERE rol=? AND cuenta_id=? AND estado IN ('pendiente','emitido') AND (estado='pendiente' OR expira_en>NOW()) LIMIT 1",[rol,cuenta.id]);
  if(!existe)await pool.query('INSERT INTO recuperaciones_acceso(rol,cuenta_id,correo) VALUES(?,?,?)',[rol,cuenta.id,correo]);}
+ }
  res.status(202).json(generico);
 });
 router.post('/restablecer',limitarAcceso({limite:30,minutos:60,ambito:'restablecer'}),async(req,res)=>{

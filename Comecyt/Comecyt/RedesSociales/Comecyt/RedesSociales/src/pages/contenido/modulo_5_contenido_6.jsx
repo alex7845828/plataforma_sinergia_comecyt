@@ -1,5 +1,6 @@
+import {avisar} from '../../services/alertas';
 // src/pages/contenido/modulo_5_contenido_6.jsx
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useCallback, useRef } from 'react';
 import { useNavigate } from 'react-router-dom';
 import axios from "../../context/api";
 import { Clock, Trophy, XCircle } from "lucide-react";
@@ -25,6 +26,8 @@ const Modulo5Contenido6 = () => {
     const [totalContenidos, setTotalContenidos] = useState(16);
     const [progresoCargado, setProgresoCargado] = useState(false);
     const [guardando, setGuardando] = useState(false);
+    const finalizacionPendiente = useRef(null);
+    const cierreEjecutado = useRef(false);
 
     const words = ['VISHING', 'COLGAR', 'CODIGO', 'BANCO', 'URGENTE', 'PREMIO', 'EXTORSION', 'VERIFICAR'];
 
@@ -52,14 +55,29 @@ const Modulo5Contenido6 = () => {
         'VERIFICAR': [[0, 0], [1, 0], [2, 0], [3, 0], [4, 0], [5, 0], [6, 0], [7, 0], [8, 0]]
     };
 
-    const lanzarConfeti = () => {
+    const lanzarConfeti = useCallback(() => {
         const end = Date.now() + 3000;
         (function frame() {
             confetti({ particleCount: 5, angle: 60, spread: 55, origin: { x: 0 } });
             confetti({ particleCount: 5, angle: 120, spread: 55, origin: { x: 1 } });
             if (Date.now() < end) requestAnimationFrame(frame);
         })();
-    };
+    }, []);
+
+    const handleFinish = useCallback((cantidadEncontrada) => {
+        if (finalizacionPendiente.current !== null) {
+            clearTimeout(finalizacionPendiente.current);
+            finalizacionPendiente.current = null;
+        }
+        if (cierreEjecutado.current) return;
+        cierreEjecutado.current = true;
+        setShowResult(true);
+        setTimerActive(false);
+        const cantidad = Number.isInteger(cantidadEncontrada) ? cantidadEncontrada : foundWords.length;
+        if (cantidad >= CALIFICACION_MINIMA) lanzarConfeti();
+    }, [foundWords.length, lanzarConfeti]);
+
+    useEffect(() => () => clearTimeout(finalizacionPendiente.current), []);
 
     useEffect(() => {
         const correo = localStorage.getItem("correo");
@@ -87,11 +105,12 @@ const Modulo5Contenido6 = () => {
         if (timerActive && timeLeft > 0 && !showResult) {
             const timer = setTimeout(() => setTimeLeft(timeLeft - 1), 1000);
             return () => clearTimeout(timer);
-        } else if (timeLeft === 0) {
-            setTimerActive(false);
-            if (!showResult) handleFinish();
         }
     }, [timeLeft, timerActive, showResult, modoLibre, progresoCargado]);
+
+    useEffect(() => {
+        if (progresoCargado && !modoLibre && timeLeft === 0 && !showResult) handleFinish();
+    }, [timeLeft, showResult, modoLibre, progresoCargado, handleFinish]);
 
     useEffect(() => {
         const handleScroll = () => {
@@ -114,16 +133,15 @@ const Modulo5Contenido6 = () => {
                 const newFound = [...foundWords, word];
                 setFoundWords(newFound);
                 setSelectedCells([]);
-                if (newFound.length >= words.length) { setTimeout(handleFinish, 100); }
+                if (newFound.length >= words.length && finalizacionPendiente.current === null) {
+                    finalizacionPendiente.current = setTimeout(() => {
+                        finalizacionPendiente.current = null;
+                        handleFinish(newFound.length);
+                    }, 100);
+                }
                 break;
             }
         }
-    };
-
-    const handleFinish = () => {
-        setShowResult(true);
-        setTimerActive(false);
-        if (foundWords.length >= CALIFICACION_MINIMA) lanzarConfeti();
     };
 
     const handleSiguiente = async () => {
@@ -145,17 +163,22 @@ const Modulo5Contenido6 = () => {
                     navigate(`/modulo/${MODULO_ID}/contenido/${NUM_CONTENIDO + 1}`);
                 }
             } else {
-                alert('Error al guardar progreso. Intenta de nuevo.');
+                avisar('Error al guardar progreso. Intenta de nuevo.');
             }
         } catch (err) {
             console.error(err.response?.data || err);
-            alert('Error de conexión al guardar progreso');
+            avisar('Error de conexión al guardar progreso');
         } finally {
             setGuardando(false);
         }
     };
 
     const reintentar = () => {
+        cierreEjecutado.current = false;
+        if (finalizacionPendiente.current !== null) {
+            clearTimeout(finalizacionPendiente.current);
+            finalizacionPendiente.current = null;
+        }
         setFoundWords([]); setSelectedCells([]); setShowResult(false);
         setTimeLeft(TIEMPO_JUEGO); setTimerActive(true); setScrolledBottom(false);
     };

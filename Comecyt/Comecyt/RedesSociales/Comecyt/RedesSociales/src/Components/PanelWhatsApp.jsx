@@ -1,4 +1,5 @@
-import { useEffect, useState } from 'react';
+import {avisar,confirmar} from '../services/alertas';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import axios from 'axios';
 
 function PanelWhatsApp() {
@@ -6,6 +7,7 @@ function PanelWhatsApp() {
     const [stats, setStats] = useState(null);
     const [filtro, setFiltro] = useState('todas');
     const [loading, setLoading] = useState(true);
+    const ultimaCarga = useRef(0);
 
     // States para formulario manual
     const [mostrarForm, setMostrarForm] = useState(false);
@@ -20,28 +22,34 @@ function PanelWhatsApp() {
     const BOT_WHATSAPP = '527121265349';
     const BOT_DISPLAY = '+52 712 126 5349';
 
-    const cargarDatos = async () => {
+    const cargarDatos = useCallback(async (signal) => {
+        const actual = ++ultimaCarga.current;
+        const vigente = () => !signal?.aborted && actual === ultimaCarga.current;
         try {
             setLoading(true);
-            const statsRes = await axios.get('/api/admin/whatsapp/stats');
+            const statsRes = await axios.get('/api/admin/whatsapp/stats', { signal });
+            if (!vigente()) return;
             setStats(statsRes.data);
 
             const url = filtro === 'todas'
                 ? '/api/admin/whatsapp/dudas'
                 : `/api/admin/whatsapp/dudas/estado/${filtro}`;
 
-            const dudasRes = await axios.get(url);
+            const dudasRes = await axios.get(url, { signal });
+            if (!vigente()) return;
             setDudas(dudasRes.data);
         } catch (err) {
-            console.error('💥 Error cargando datos:', err);
+            if (vigente()) console.error('💥 Error cargando datos:', err);
         } finally {
-            setLoading(false);
+            if (vigente()) setLoading(false);
         }
-    };
+    }, [filtro]);
 
     useEffect(() => {
-        cargarDatos();
-    }, [filtro]);
+        const control = new AbortController();
+        void cargarDatos(control.signal);
+        return () => control.abort();
+    }, [cargarDatos]);
 
     const registrarDudaManual = async (e) => {
         e.preventDefault();
@@ -52,7 +60,7 @@ function PanelWhatsApp() {
             cargarDatos();
         } catch (err) {
             console.error('💥 Error:', err);
-            alert('Error al registrar duda');
+            avisar('Error al registrar duda');
         }
     };
 
@@ -68,7 +76,7 @@ function PanelWhatsApp() {
     };
 
     const eliminarDuda = async (id) => {
-        if (!confirm('¿Seguro que quieres eliminar esta duda?')) return;
+        if (!(await confirmar('¿Seguro que quieres eliminar esta duda?'))) return;
         try {
             await axios.delete(`/api/admin/whatsapp/dudas/${id}`);
             cargarDatos();

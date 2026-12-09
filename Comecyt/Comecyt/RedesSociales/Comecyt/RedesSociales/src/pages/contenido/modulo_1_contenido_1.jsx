@@ -15,8 +15,8 @@ function Contenido1() {
   const [scrolledBottom, setScrolledBottom] = useState(false);
   const [modoLibre, setModoLibre] = useState(false);
   const [toast, setToast] = useState("");
-  const [totalContenidos, setTotalContenidos] = useState(8);
-  const [modulos, setModulos] = useState([]);
+  const [, setTotalContenidos] = useState(8);
+  const [, setModulos] = useState([]);
 
   const navigate = useNavigate();
   const [progresoCargado, setProgresoCargado] = useState(false);

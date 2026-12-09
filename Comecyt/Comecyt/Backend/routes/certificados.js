@@ -1,6 +1,7 @@
 import { alumnoActual } from '../middleware/alumnoActual.js';
 import { modulosVistaPrevia } from "../services/evaluacionesGuiadas.js";
 import express from "express";
+import QRCode from 'qrcode';
 import path from "node:path";
 import { randomUUID } from "node:crypto";
 import { readFile, writeFile, unlink } from "node:fs/promises";
@@ -12,10 +13,41 @@ import { cargarAvance } from "../controllers/progresoController.js";
 import { catalogo, idEnConflicto } from "../services/catalogo.js";
 import { modulosAprobados } from "../services/acreditacion.js";
 import { crearConstancia, VERSION_CONSTANCIA } from "../services/constanciaPdf.js";
+import { consultarArchivoCertificado } from '../services/archivoCertificado.js';
 
 const router = express.Router();
-const directorio = fileURLToPath(new URL("../Certificados/", import.meta.url));
+const directorio = process.env.CERTS_DIR || fileURLToPath(new URL("../Certificados/", import.meta.url));
 const archivoAgora = /^Constancia_AGORA_M\d+_(?:v\d+_)?[a-f0-9-]{36}\.pdf$/;
+
+const escapar = valor => String(valor ?? '').replace(/[&<>"']/g, caracter =>
+  ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[caracter]));
+
+router.get('/verificar/:folio', async (req, res) => {
+  const { folio } = req.params;
+  if (!/^Constancia_AGORA_M\d+_v(?:2|3)_[a-f0-9-]{36}$/.test(folio)) return res.sendStatus(404);
+  const [[registro]] = await pool.query(
+    'SELECT a.nombre,a.apellido,m.titulo,c.fecha_emision,c.ruta_certificado FROM CERTIFICADO c JOIN ALUMNO a ON a.alumno_id=c.alumno_id JOIN MODULO m ON m.modulo_id=c.modulo_id WHERE c.ruta_certificado=?',
+    [folio + '.pdf']
+  );
+  if (!registro) return res.status(404).send('No se encontró una constancia vigente con ese folio.');
+  const archivo = await consultarArchivoCertificado(registro.ruta_certificado);
+  const historica = folio.includes('_v2_');
+  const titulo = archivo.archivo_disponible ? 'Constancia registrada' : historica ? 'Registro histórico sin archivo PDF' : 'Registro de emisión sin archivo PDF';
+  const indicacion = archivo.archivo_disponible
+    ? 'Compara estos datos con los impresos en el documento.'
+    : 'El sistema conserva el registro de emisión, pero no dispone del PDF original. Este folio no permite autenticar una copia que se presente.';
+  const fecha = new Intl.DateTimeFormat('es-MX', { dateStyle: 'long', timeZone: 'America/Mexico_City' }).format(registro.fecha_emision);
+  res.set({ 'Cache-Control': 'no-store', 'X-Robots-Tag': 'noindex, nofollow' }).type('html').send(`<!doctype html>
+<html lang="es"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Verificación de constancia · ÁGORA</title>
+<body style="margin:0;background:#edf4ef;color:#143d32;font:18px system-ui">
+<main style="max-width:620px;margin:7vh auto;padding:2rem;background:white;border-radius:16px;overflow-wrap:anywhere">
+<p>ÁGORA · COMECYT</p><h1>${titulo}</h1>
+<dl><dt>Titular</dt><dd>${escapar(registro.nombre + ' ' + registro.apellido)}</dd>
+<dt>Módulo</dt><dd>${escapar(registro.titulo)}</dd><dt>Emisión</dt><dd>${escapar(fecha)}</dd>
+<dt>Folio</dt><dd>${escapar(folio)}</dd></dl>
+<p>${indicacion}</p></main></body></html>`);
+});
 
 router.post("/generar", verifyToken, verifyAlumno, alumnoActual, async (req, res) => {
   const moduloId = Number(req.body?.modulo_id);
@@ -61,14 +93,18 @@ router.post("/generar", verifyToken, verifyAlumno, alumnoActual, async (req, res
     if (elegible && (!archivoAgora.test(archivo) || !archivo.startsWith(`Constancia_AGORA_M${moduloId}_${VERSION_CONSTANCIA}_`))) pdf = null;
 
     if (!pdf) {
-      const folio = `AGORA-M${moduloId}-${alumno.alumno_id}`;
+      const folio = `Constancia_AGORA_M${moduloId}_${VERSION_CONSTANCIA}_${randomUUID()}`;
+      const origen = process.env.AGORA_VERIFICACION_URL || `http://127.0.0.1:${process.env.PORT || 4000}`;
+      const url = new URL('api/certificados/verificar/' + folio, origen.replace(/\/?$/, '/'));
+      if (!['https:', 'http:'].includes(url.protocol)) throw Error('URL de verificación inválida.');
+      const qr = await QRCode.toBuffer(url.href, { errorCorrectionLevel: 'M', width: 300, margin: 3 });
       const doc = crearConstancia({
-        alumno, modulo: definicion, fecha: existente?.fecha_emision ?? new Date(), folio
+        alumno, modulo: definicion, fecha: existente?.fecha_emision ?? new Date(), folio, qr, url: url.href
       });
       const contenido = buffer(doc);
       doc.end();
       pdf = await contenido;
-      archivo = `Constancia_AGORA_M${moduloId}_${VERSION_CONSTANCIA}_${randomUUID()}.pdf`;
+      archivo = folio + ".pdf";
       archivoCreado = path.join(directorio, archivo);
       await writeFile(archivoCreado, pdf, { flag: "wx" });
       await db.query(`

@@ -1,9 +1,24 @@
+import { useEffect, useState } from 'react';
+import seguridad from '../../assets/lecciones-guiadas/seguridad.jpg';
+import drive from '../../assets/lecciones-guiadas/drive.jpg';
+import transporte from '../../assets/lecciones-guiadas/transporte.jpg';
+
 import { BookOpen, FolderOpen, LockKeyhole, GraduationCap, Laptop, ChartNoAxesColumn, Award } from "lucide-react";
 import "../../Css/Acceso.css";
 
 export default function MarcoAcceso({ tituloId, children }) {
+  const fotos = [null, seguridad, drive, transporte];
+  const [fondo, cambiarFondo] = useState(0);
+  useEffect(() => {
+    const movimiento = window.matchMedia('(prefers-reduced-motion: reduce)');
+    const rotar = () => {
+      if (!movimiento.matches && !document.hidden) cambiarFondo(actual => (actual + 1) % 4);
+    };
+    const reloj = window.setInterval(rotar, 9000);
+    return () => window.clearInterval(reloj);
+  }, []);
   return (
-    <main className="acceso-agora">
+    <main className="acceso-agora" style={fotos[fondo] ? { "--acceso-fondo": "url(" + fotos[fondo] + ")" } : undefined}>
       <section className="acceso-agora__marca" aria-label="ÁGORA COMECYT">
         <div className="acceso-agora__firma">
           <span className="acceso-agora__simbolo"><BookOpen size={24} aria-hidden="true" /></span>

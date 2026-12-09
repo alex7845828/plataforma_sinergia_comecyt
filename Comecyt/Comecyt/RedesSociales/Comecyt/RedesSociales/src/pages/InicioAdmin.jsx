@@ -1,3 +1,6 @@
+import useEstadoAlerta from '../hooks/useEstadoAlerta';
+import useAviso from '../hooks/useAviso';
+import {confirmar} from '../services/alertas';
 import SaludoGestion from '../Components/common/SaludoGestion';
 // src/pages/InicioAdmin.jsx
 import { useEffect, useState } from "react";
@@ -14,7 +17,7 @@ export default function InicioAdmin() {
   const [resumen, setResumen] = useState(null);
   const [certificados, setCertificados] = useState([]);
   const [loading, setLoading] = useState(true);
-  const [error, setError] = useState("");
+  const [error, setError] = useEstadoAlerta('', 'error');
   const navigate = useNavigate();
   const [intento, setIntento] = useState(0);
   const [actualizado, setActualizado] = useState(null);
@@ -27,11 +30,7 @@ export default function InicioAdmin() {
   const [progresoDetalle, setProgresoDetalle] = useState([]);
 
   // 🔔 Toast notificaciones
-  const [toast, setToast] = useState({
-    visible: false,
-    message: "",
-    type: "info", // "success" | "error" | "info"
-  });
+  const [toast, setToast] = useAviso();
 
   const showToast = (message, type = "info") => {
     setToast({ visible: true, message, type });
@@ -66,7 +65,7 @@ export default function InicioAdmin() {
     };
     cargar();
     return () => controller.abort();
-  }, [vista, intento]);
+  }, [vista, intento, setError]);
 
   // ✅ NUEVO: Ver detalle de progreso de alumno
   const verDetalleAlumno = async (alumno) => {
@@ -85,7 +84,7 @@ export default function InicioAdmin() {
 
   // ✅ NUEVO: Eliminar docente
   const eliminarDocente = async (id) => {
-    if (!confirm('¿Eliminar este docente?')) return;
+    if (!(await confirmar('¿Eliminar este docente?'))) return;
 
     const token = localStorage.getItem('token');
     const config = { headers: { Authorization: `Bearer ${token}` } };

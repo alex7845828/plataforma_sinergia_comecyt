@@ -22,3 +22,10 @@ Antes de iniciar el backend actualizado:
 - La vista previa no registra resultados ni avances ni emite constancias.
 - Se distinguen contenidos terminados, evaluación aprobada y constancia emitida. Las inconsistencias se muestran al alumno y al docente; no se rellenan lecciones automáticamente.
 - Las constancias existentes se conservan. Si falta el archivo y no se cumplen los requisitos actuales, se solicita revisión antes de generar un reemplazo.
+
+
+### Conexión del tutor
+
+Configura `OPENROUTER_API_KEY` en el entorno del servidor. `OPENROUTER_MODEL` es opcional y usa `openrouter/free` por defecto para evitar depender de un modelo gratuito retirado. Si el primer intento falla por indisponibilidad, red o respuesta vacía, se hace un único intento adicional con el router gratuito, dentro del límite total de 30 segundos. Los errores de credenciales no se reintentan. Reinicia el backend después de actualizar código o configuración.
+
+Diagnóstico verificado el 3 de diciembre de 2026: `recursive/flint-v1.0:free` devolvió HTTP 404 indicando que ningún proveedor lo ofrece; `openrouter/free` devolvió HTTP 200 con texto visible. Documentación: https://openrouter.ai/docs/guides/routing/routers/free-router

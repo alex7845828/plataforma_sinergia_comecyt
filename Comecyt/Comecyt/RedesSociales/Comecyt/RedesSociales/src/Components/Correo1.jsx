@@ -1,3 +1,4 @@
+import {avisar} from '../services/alertas';
 import { useState } from "react";
 import "../Css/Correo1.css";
 
@@ -32,7 +33,7 @@ const EncuestaCorreo = () => {
   const handleSubmit = (e) => {
     e.preventDefault();
     console.log("Respuestas:", formData);
-    alert("¡Gracias por participar en la encuesta! 🌱");
+    avisar("¡Gracias por participar en la encuesta! 🌱");
   };
 
   return (

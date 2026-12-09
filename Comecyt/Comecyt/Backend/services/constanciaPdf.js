@@ -3,13 +3,13 @@ import { fileURLToPath } from "node:url";
 
 const logoTecnm = fileURLToPath(new URL("../assets/logo-tecnm-transparente.png", import.meta.url));
 const logoTessfp = fileURLToPath(new URL("../assets/logo-tessfp-transparente.png", import.meta.url));
-export const VERSION_CONSTANCIA = "v2";
+export const VERSION_CONSTANCIA = "v3";
 
 const verde = "#143D32";
 const verdeClaro = "#D8EDB4";
 const tinta = "#253B32";
 
-export function crearConstancia({ alumno, modulo, fecha, folio }) {
+export function crearConstancia({ alumno, modulo, fecha, folio, qr, url }) {
   const doc = new PDFDocument({
     size: "A4", layout: "landscape", margin: 0,
     info: { Title: `Constancia · ${modulo.titulo}`, Author: "ÁGORA COMECYT" }
@@ -17,6 +17,11 @@ export function crearConstancia({ alumno, modulo, fecha, folio }) {
   const { width, height } = doc.page;
   const nombre = [alumno.nombre, alumno.apellido].filter(Boolean).join(" ").trim();
   const centrado = { width: width - 150, align: "center" };
+  function textoAjustado(texto, y, tamano, alto) {
+    doc.font("Helvetica-Bold").fontSize(tamano);
+    while (doc.heightOfString(texto, centrado) > alto && tamano > 9) doc.fontSize(--tamano);
+    doc.text(texto, 75, y, { ...centrado, height: alto, ellipsis: true });
+  }
 
   doc.rect(0, 0, width, height).fill(verde);
   doc.polygon([0, height], [0, height - 112], [205, height]).fill("#21654E");
@@ -37,26 +42,29 @@ export function crearConstancia({ alumno, modulo, fecha, folio }) {
   doc.font("Helvetica").fontSize(14).fillColor(tinta)
     .text("Se otorga a", 75, 232, centrado);
 
-  let tamanoNombre = 33;
-  doc.font("Helvetica-Bold").fontSize(tamanoNombre).fillColor(verde);
-  while (doc.heightOfString(nombre, centrado) > 88 && tamanoNombre > 12) {
-    doc.fontSize(--tamanoNombre);
-  }
-  doc.text(nombre, 75, 262, centrado);
-  const bajoNombre = Math.max(doc.y + 15, 316);
-  doc.roundedRect(width / 2 - 52, bajoNombre, 104, 4, 2).fill(verdeClaro);
+  doc.fillColor(verde);
+  textoAjustado(nombre, 260, 33, 70);
+  doc.roundedRect(width / 2 - 52, 337, 104, 4, 2).fill(verdeClaro);
   doc.font("Helvetica").fontSize(15).fillColor(tinta)
-    .text("Por haber concluido satisfactoriamente el módulo", 75, bajoNombre + 25, centrado);
-  doc.font("Helvetica-Bold").fontSize(27).fillColor(verde)
-    .text(modulo.titulo, 75, bajoNombre + 54, centrado);
+    .text("Por haber concluido satisfactoriamente el módulo", 75, 357, centrado);
+  doc.fillColor(verde);
+  textoAjustado(modulo.titulo, 388, 27, 64);
 
   const fechaTexto = new Intl.DateTimeFormat("es-MX", {
     dateStyle: "long", timeZone: "America/Mexico_City"
   }).format(fecha);
-  doc.moveTo(80, 492).lineTo(width - 80, 492).strokeColor("#B8CDBE").stroke();
+  doc.moveTo(80, 492).lineTo(width - 160, 492).strokeColor("#B8CDBE").stroke();
   doc.font("Helvetica-Bold").fontSize(10).fillColor(verde).text("FECHA DE EMISIÓN", 80, 507);
-  doc.text("FOLIO", width - 270, 507, { width: 190, align: "right" });
+  if (process.env.AGORA_FIRMA_PNG && process.env.AGORA_FIRMA_NOMBRE) {
+    doc.image(process.env.AGORA_FIRMA_PNG, width / 2 - 64, 496, { fit: [128, 27], align: 'center' });
+    doc.fontSize(9).text(process.env.AGORA_FIRMA_NOMBRE, width / 2 - 115, 525, { width: 230, height: 20, ellipsis: true, align: 'center' });
+  }
+  if (qr) {
+    doc.image(qr, width - 124, 456, { width: 73, height: 73 });
+    doc.link(width - 124, 456, 73, 73, url);
+    doc.fontSize(8).text('Verificar constancia', width - 151, 532, { width: 128, align: 'center', link: url });
+  }
   doc.font("Helvetica").fontSize(12).fillColor(tinta).text(fechaTexto, 80, 525);
-  doc.text(folio, width - 270, 525, { width: 190, align: "right" });
+  doc.fontSize(8).text(folio, 80, 545, { width: width - 160, link: url });
   return doc;
 }

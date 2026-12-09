@@ -1,3 +1,4 @@
+import useAviso from '../../hooks/useAviso';
 // src/pages/contenido/modulo_2_contenido_3.jsx
 import { useState, useEffect } from "react";
 import { useNavigate } from "react-router-dom";
@@ -14,18 +15,14 @@ const NUM_CONTENIDO = 3;
 
 export default function ModuloFacebookGruposPaginasEventos() {
   // 🔔 Notificaciones tipo toast
-  const [toast, setToast] = useState({
-    visible: false,
-    message: "",
-    type: "info",
-  });
+  const [toast, setToast] = useAviso();
 
   // ⏱️ control de avance
   const [tiempoRestante, setTiempoRestante] = useState(120);
   const [timerTerminado, setTimerTerminado] = useState(false);
   const [scrolledBottom, setScrolledBottom] = useState(false);
   const [gated, setGated] = useState(true);
-  const [progreso, setProgreso] = useState(0);
+  const [, setProgreso] = useState(0);
 
   // ✅ STATES FIX
   const [guardando, setGuardando] = useState(false);

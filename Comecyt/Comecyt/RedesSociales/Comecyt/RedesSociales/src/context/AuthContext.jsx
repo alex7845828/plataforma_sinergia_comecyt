@@ -13,45 +13,36 @@ export const AuthProvider = ({ children }) => {
     const [loading, setLoading] = useState(true);
 
 useEffect(() => {
-        console.log('🚀 [AuthContext] Iniciando carga...');
-
-        const savedToken = localStorage.getItem("token");
-        const savedCorreo = localStorage.getItem("correo");
-        const savedRole = localStorage.getItem("role") || localStorage.getItem("rol");
-        const savedUser = localStorage.getItem("user");
-
-        console.log('📦 [AuthContext] Datos localStorage:', {
-            token: !!savedToken,
-            correo: savedCorreo,
-            role: savedRole,
-            user: !!savedUser
-        });
-
-        if (!savedToken || !savedCorreo || !savedRole) {
-            console.log('🗑 [AuthContext] Faltan datos, limpiando sesión');
-            limpiarSesion();
-            delete axios.defaults.headers.common['Authorization'];
-            setToken(null);
-            setRole(null);
-            setUser(null);
-            setLoading(false);
-            return;
+        let activo=true;
+        const control=new AbortController();
+        async function restaurar(){
+            const guardado=localStorage.getItem('token');
+            if(!guardado){setLoading(false);return;}
+            try{
+                const {data}=await api.get('/api/auth/sesion',{signal:control.signal});
+                if(!activo)return;
+                localStorage.setItem('user',JSON.stringify(data.user));
+                localStorage.setItem('role',data.role);localStorage.setItem('rol',data.role);localStorage.setItem('correo',data.user.correo);
+                setToken(guardado);setRole(data.role);setUser(data.user);
+                axios.defaults.headers.common.Authorization=`Bearer ${guardado}`;
+            }catch{
+                if(!activo)return;
+                // Repaso descargado usa solo recursos locales; la API sigue verificando cada token.
+                if(!navigator.onLine&&window.location.pathname==='/repaso'){
+                    try{
+                        const payload=JSON.parse(decodeURIComponent(escape(atob(guardado.split('.')[1].replace(/-/g,'+').replace(/_/g,'/')))));
+                        const cache=JSON.parse(localStorage.getItem('user'));
+                        if(payload.rol==='alumno'&&payload.exp*1000>Date.now()&&cache?.id===payload.id){setToken(guardado);setRole('alumno');setUser(cache);return;}
+                    }catch{/* Una sesión local dañada requiere iniciar sesión. */}
+                }
+                limpiarSesion();delete axios.defaults.headers.common.Authorization;
+                setToken(null);setRole(null);setUser(null);
+            }finally{if(activo)setLoading(false);}
         }
-
-        console.log('✅ [AuthContext] Restaurando sesión con role:', savedRole);
-        setToken(savedToken);
-        setRole(savedRole);
-        axios.defaults.headers.common['Authorization'] = `Bearer ${savedToken}`;
-
-        if (savedUser) {
-            try {
-                setUser(JSON.parse(savedUser));
-            } catch (e) {
-                console.error('❌ Error parseando user:', e);
-            }
-        }
-
-        setLoading(false);
+        void restaurar();
+        const cambio=evento=>{if(evento.key==='token')window.location.reload();};
+        window.addEventListener('storage',cambio);
+        return()=>{activo=false;control.abort();window.removeEventListener('storage',cambio);};
     }, []);
 
     const login = async (correo, contraseña, rol) => {

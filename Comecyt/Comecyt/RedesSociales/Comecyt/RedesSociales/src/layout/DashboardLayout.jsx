@@ -1,9 +1,9 @@
 import CabeceraPanel from "../Components/common/CabeceraPanel";
 // src/layout/DashboardLayout.jsx
 import { useEffect, useState } from "react";
-import { Outlet, Link, NavLink, useNavigate, useParams } from "react-router-dom";
+import { Outlet, Link, NavLink, useNavigate, useParams, useLocation } from "react-router-dom";
 import axios from "axios";
-import { House, FileText, BookOpen, Gamepad2, UserRound, ChartNoAxesColumn, Users, Presentation } from "lucide-react";
+import { House, FileText, BookOpen, Gamepad2, UserRound, ChartNoAxesColumn, Users, Presentation, Search, Compass } from "lucide-react";
 import { useAuth } from "../context/auth";
 import "../Css/DashboardLayout.css";
 
@@ -11,6 +11,7 @@ const API_URL = import.meta.env.VITE_API_URL || "";
 
 function DashboardLayout() {
   const navigate = useNavigate();
+  const { pathname } = useLocation();
   const { user, role } = useAuth();
   const { id } = useParams();
   const correo = user?.correo || "Usuario";
@@ -51,25 +52,26 @@ function DashboardLayout() {
         {/* SIDEBAR - Ahora muestra menú según rol */}
         <aside className="dashboard-sidebar">
           {rol === "alumno" && <p className="sidebar-alumno-titulo">MI ESPACIO</p>}
-          <nav className="sidebar-nav">
+          <nav className="sidebar-nav" aria-label="Navegación del alumno">
             {/* ✅ MENÚ PARA ALUMNOS */}
             {rol === 'alumno' && (
               <>
-                <NavLink to="/inicio" className="nav-item">
-                  <House size={18} aria-hidden="true" /> Inicio
-                </NavLink>
-                <NavLink to="/presentacion" className="nav-item">
-                  <FileText size={18} aria-hidden="true" /> Presentación
-                </NavLink>
-                <NavLink to="/contenidos" className="nav-item">
-                  <BookOpen size={18} aria-hidden="true" /> Contenidos
-                </NavLink>
-                <NavLink to="/repaso" className="nav-item">
-                  <Gamepad2 size={18} aria-hidden="true" /> Practica y repasa
-                </NavLink>
-                <NavLink to="/perfil" className="nav-item">
-                  <UserRound size={18} aria-hidden="true" /> Mi perfil
-                </NavLink>
+                <div className="sidebar-grupo" role="group" aria-labelledby="menu-comenzar">
+                  <p id="menu-comenzar" className="sidebar-grupo__titulo">Comenzar</p>
+                  <NavLink to="/inicio" className="nav-item"><House size={18} aria-hidden="true" /> Inicio</NavLink>
+                  <NavLink to="/presentacion" className="nav-item"><FileText size={18} aria-hidden="true" /> Presentación</NavLink>
+                </div>
+                <div className="sidebar-grupo" role="group" aria-labelledby="menu-aprender">
+                  <p id="menu-aprender" className="sidebar-grupo__titulo">Aprender y practicar</p>
+                  <NavLink to="/contenidos" className={({isActive}) => `nav-item${isActive || pathname.startsWith('/modulo/') ? ' active' : ''}`} aria-current={pathname.startsWith('/modulo/') ? 'page' : undefined}><BookOpen size={18} aria-hidden="true" /> Contenidos</NavLink>
+                  <NavLink to="/buscar" className="nav-item"><Search size={18} aria-hidden="true" /> Buscar lecciones</NavLink>
+                  <NavLink to="/repaso" className="nav-item"><Gamepad2 size={18} aria-hidden="true" /> Practica y repasa</NavLink>
+                </div>
+                <div className="sidebar-grupo" role="group" aria-labelledby="menu-progreso">
+                  <p id="menu-progreso" className="sidebar-grupo__titulo">Mi aprendizaje</p>
+                  <NavLink to="/recorrido" className="nav-item"><Compass size={18} aria-hidden="true" /> Mis habilidades</NavLink>
+                  <NavLink to="/perfil" className="nav-item"><UserRound size={18} aria-hidden="true" /> Mi perfil</NavLink>
+                </div>
               </>
             )}
 

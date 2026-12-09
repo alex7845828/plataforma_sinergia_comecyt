@@ -1,9 +1,10 @@
+import useEstadoAlerta from '../hooks/useEstadoAlerta';
 import {useState} from 'react';
 import {Link} from 'react-router-dom';
 import {useAuth} from '../context/auth';
 import {MODULOS} from '../curso/catalogo';
 export default function PlanPersonal({experiencia,siguiente}){
- const {api}=useAuth();const {datos,cargando,guardar}=experiencia;const [modulo,setModulo]=useState(1);const [borradores,setBorradores]=useState({});const [aviso,setAviso]=useState('');const [ocupado,setOcupado]=useState(false);
+ const {api}=useAuth();const {datos,cargando,guardar}=experiencia;const [modulo,setModulo]=useState(1);const [borradores,setBorradores]=useState({});const [aviso,setAviso]=useEstadoAlerta('', 'info');const [ocupado,setOcupado]=useState(false);
  if(!datos)return null;const p=datos.preferencias;const nota=borradores[modulo]??datos.apuntes.find(n=>n.modulo_id===modulo)?.texto??'';
  async function anotar(){setOcupado(true);try{await api.put(`/api/experiencia/apuntes/${modulo}`,{texto:nota});setAviso('Apunte guardado en tu cuenta.');}catch(e){setAviso(e.response?.data?.error||'No pudimos guardar el apunte. Tu texto se conserva.');}finally{setOcupado(false);}}
  return <section className="experiencia-tarjeta plan-personal"><h2>Tu plan de aprendizaje</h2><p>En los últimos 7 días realizaste <strong>{datos.semana.realizadas} prácticas</strong> en {datos.semana.dias} días. Tu meta es {p.meta_semanal} prácticas por semana.</p><progress max={p.meta_semanal} value={Math.min(datos.semana.realizadas,p.meta_semanal)} aria-label="Meta semanal de práctica"/>

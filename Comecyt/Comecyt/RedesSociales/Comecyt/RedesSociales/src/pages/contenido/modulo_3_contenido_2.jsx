@@ -1,5 +1,6 @@
+import useAviso from '../../hooks/useAviso';
 // src/pages/contenido/modulo_1_contenido_16.jsx
-import { useState, useEffect } from "react";
+import { useState, useEffect, useCallback } from "react";
 import { useNavigate } from "react-router-dom";
 import axios from "../../context/api";
 import "../../Css/modulo_3_contenido_2.css";
@@ -29,22 +30,18 @@ export default function ContenidoWhatsappFunciones() {
   const [quizAnswered, setQuizAnswered] = useState(false);
 
   // 🔔 Notificaciones tipo toast
-  const [toast, setToast] = useState({
-    visible: false,
-    message: "",
-    type: "info",
-  });
+  const [toast, setToast] = useAviso();
 
   // ⏱️ control de avance (timer + scroll)
   const [tiempoRestante, setTiempoRestante] = useState(120);
   const [timerTerminado, setTimerTerminado] = useState(false);
   const [scrolledBottom, setScrolledBottom] = useState(false);
   const [gated, setGated] = useState(true);
-  const [progreso, setProgreso] = useState(0);
+  const [, setProgreso] = useState(0);
 
   // ✅ CAMBIO 1: States nuevos para el fix
   const [totalContenidos, setTotalContenidos] = useState(8);
-  const [modulos, setModulos] = useState([]);
+  const [, setModulos] = useState([]);
 
   const navigate = useNavigate();
   const [progresoCargado, setProgresoCargado] = useState(false);
@@ -54,12 +51,12 @@ export default function ContenidoWhatsappFunciones() {
     console.log("🔥 SÍ ENTRA AL COMPONENTE Contenido16");
   }, []);
 
-  const showToast = (message, type = "info") => {
+  const showToast = useCallback((message, type = "info") => {
     setToast({ visible: true, message, type });
     setTimeout(() => {
       setToast((t) => ({ ...t, visible: false }));
     }, 2500);
-  };
+  }, [setToast]);
 
   const correctAnswers = {
     q1: "funcionesMensajeria",
@@ -117,7 +114,7 @@ export default function ContenidoWhatsappFunciones() {
 
     window.scrollTo({ top: 0, left: 0, behavior: "instant" });
     fetchProgreso();
-  }, []);
+  }, [showToast]);
 
   // ⏱️ Timer de 2 minutos solo si gated = true
   useEffect(() => {

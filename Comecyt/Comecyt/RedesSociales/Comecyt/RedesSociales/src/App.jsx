@@ -1,9 +1,18 @@
+import PreferenciasLectura from './Components/PreferenciasLectura.jsx';
+import './Css/Adaptable.css';
 import React, { lazy, Suspense } from "react";
 import { Routes, Route, Navigate } from "react-router-dom";
 import { AuthProvider } from "./context/AuthContext";
 import Acceso from "./pages/Acceso.jsx";
 import ProtectedRoute from "./routes/ProtectedRoute";
 
+const ProyectosDocente = lazy(() => import('./pages/ProyectosDocente.jsx'));
+const GruposAdmin = lazy(() => import('./pages/GruposAdmin.jsx'));
+const RecuperarAcceso = lazy(() => import('./pages/RecuperarAcceso.jsx'));
+const BuscarLecciones = lazy(() => import('./pages/BuscarLecciones.jsx'));
+const RevisionesAdmin = lazy(() => import('./pages/RevisionesAdmin.jsx'));
+const Recorrido = lazy(() => import('./pages/Recorrido.jsx'));
+const SistemaAdmin = lazy(() => import('./pages/SistemaAdmin.jsx'));
 const Repaso = lazy(() => import("./pages/Repaso.jsx"));
 const Inicio = lazy(() => import("./pages/Inicio.jsx"));
 const Presentacion = lazy(() => import("./pages/Presentacion.jsx"));
@@ -43,9 +52,9 @@ class ErrorBoundary extends React.Component {
   render() {
     if (this.state.hasError) {
       return (
-        <div style={{ padding: '40px', color: 'red', background: 'white' }}>
+        <div className="recuperacion-pantalla" role="alert">
           <h2>Error al cargar el contenido</h2>
-          <pre>{this.state.error?.toString()}</pre>
+          <p>No pudimos mostrar esta pantalla. Puedes volver a intentarlo o regresar al inicio.</p><button onClick={() => this.setState({hasError:false,error:null})}>Reintentar</button> <button onClick={() => window.location.reload()}>Recargar página</button> <a href="/">Volver al inicio</a>
         </div>
       );
     }
@@ -56,10 +65,12 @@ class ErrorBoundary extends React.Component {
 function App() {
   return (
     <AuthProvider>
+      <PreferenciasLectura />
       <ErrorBoundary>
         <Suspense fallback={<div style={{ padding: '40px', background: 'white' }}>Cargando…</div>}>
           <Routes>
             <Route path="/registro" element={<Registro />} />
+            <Route path="/recuperar" element={<RecuperarAcceso />} />
             <Route path="/login" element={<Acceso />} />
             <Route path="/" element={<Navigate to="/login" replace />} />
 
@@ -71,6 +82,8 @@ function App() {
               <Route element={<DashboardLayout />}>
                 <Route path="inicio" element={<Inicio />} />
                 <Route path="presentacion" element={<Presentacion />} />
+                <Route path="buscar" element={<BuscarLecciones />} />
+                <Route path="recorrido" element={<Recorrido />} />
                 <Route path="repaso" element={<Repaso />} />
                 <Route path="contenidos" element={<Contenidos />} />
                 <Route path="temario" element={<Navigate to="/contenidos" replace />} />
@@ -123,6 +136,10 @@ function App() {
             {/* ADMIN */}
             <Route element={<ProtectedRoute allowedRoles={["admin"]} />}>
               <Route path="/admin" element={<AdminLayout />}>
+                <Route index element={<Navigate to="/admin/inicio" replace />} />
+                <Route path="grupos" element={<GruposAdmin />} />
+                <Route path="revisiones" element={<RevisionesAdmin />} />
+                <Route path="sistema" element={<SistemaAdmin />} />
                 <Route path="adminPerfil" element={<PerfilAdmin />} />
                 <Route path="inicio" element={<InicioAdmin />} />
                 <Route path="usuarios" element={<UsuariosAdmin />} />
@@ -138,6 +155,7 @@ function App() {
                 <Route index element={<Navigate to="/docente/inicio" replace />} />
                 <Route path="inicio" element={<InicioDocente />} />
                 <Route path="alumnos" element={<UsuariosDocente />} />
+                <Route path="proyectos" element={<ProyectosDocente />} />
                 <Route path="calificaciones" element={<CalificacionesDocente />} />
                 <Route path="certificados" element={<CertificadosDocente />} />
                 <Route path="perfil" element={<PerfilDocente />} />

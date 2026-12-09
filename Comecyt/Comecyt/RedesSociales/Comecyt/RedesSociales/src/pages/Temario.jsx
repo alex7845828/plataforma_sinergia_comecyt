@@ -1,3 +1,4 @@
+import {avisar} from '../services/alertas';
 // src/pages/Temario.jsx
 import { useNavigate } from "react-router-dom";
 import useProgresoAlumno from "../hooks/useProgresoAlumno";
@@ -24,7 +25,7 @@ function Temario() {
 
   const handleClick = (tema, moduloId) => {
     if (estaBloqueado(moduloId, tema.contenidoId)) {
-      alert("Contenido bloqueado. Debes completar los temas anteriores en orden.");
+      avisar("Contenido bloqueado. Debes completar los temas anteriores en orden.");
       return;
     }
     window.scrollTo(0, 0);

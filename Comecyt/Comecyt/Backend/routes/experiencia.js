@@ -7,6 +7,72 @@ import { catalogo } from '../services/catalogo.js';
 const materiales=JSON.parse(readFileSync(new URL('../../RedesSociales/Comecyt/RedesSociales/src/curso/repasoModulos.json',import.meta.url),'utf8'));
 const simuladores=JSON.parse(readFileSync(new URL('../../RedesSociales/Comecyt/RedesSociales/src/curso/simuladoresRepaso.json',import.meta.url),'utf8'));
 const router=express.Router();router.use(verifyToken,verifyAlumno,alumnoActual);
+router.get('/recorrido', async (req, res) => {
+  const [[estado]] = await pool.query('SELECT objetivo, correo_aprobado, proyecto FROM recorrido_alumno WHERE alumno_id=?', [req.alumno.alumno_id]);
+  res.set('Cache-Control', 'no-store').json(estado ?? {});
+});
+
+router.put('/recorrido/diagnostico', async (req, res) => {
+  const { objetivo, prioridad } = req.body ?? {};
+  if (!['comunicar', 'emprender', 'trabajar', 'seguridad'].includes(objetivo) ||
+      !['correo', 'seguridad'].includes(prioridad)) {
+    return res.status(400).json({ error: 'Selecciona tu objetivo y una habilidad para practicar.' });
+  }
+  await pool.query('INSERT INTO recorrido_alumno (alumno_id, objetivo) VALUES (?, ?) ON DUPLICATE KEY UPDATE objetivo=VALUES(objetivo)', [req.alumno.alumno_id, objetivo]);
+  res.json({ recomendado: prioridad === 'seguridad' ? 7 : { comunicar: 1, emprender: 2, trabajar: 8, seguridad: 7 }[objetivo] });
+});
+
+router.put('/recorrido/correo', async (req, res) => {
+  const { destinatario, asunto, mensaje, adjunto } = req.body ?? {};
+  const criterios = {
+    destinatario: destinatario === 'taller@example.test',
+    asunto: typeof asunto === 'string' && /inscripci[oó]n|registro/i.test(asunto) && asunto.length <= 100,
+    mensaje: typeof mensaje === 'string' && mensaje.trim().length >= 20 && mensaje.length <= 500 && /\b(horario|fecha|cupo|requisitos)\b/i.test(mensaje),
+    adjunto: adjunto === 'solicitud.pdf'
+  };
+  const aprobado = Object.values(criterios).every(Boolean);
+  if (aprobado) {
+    await pool.query('INSERT INTO recorrido_alumno (alumno_id, correo_aprobado) VALUES (?, TRUE) ON DUPLICATE KEY UPDATE correo_aprobado=TRUE', [req.alumno.alumno_id]);
+  }
+  res.json({ aprobado, criterios });
+});
+
+router.put('/recorrido/proyecto', async (req, res) => {
+  const { anuncio, respuesta, organizacion } = req.body ?? {};
+  if (![anuncio, respuesta, organizacion].every(texto => typeof texto === 'string' && texto.trim().length >= 20 && texto.length <= 500)) {
+    return res.status(400).json({ error: 'Escribe entre 20 y 500 caracteres en cada entrega.' });
+  }
+  const [resultado] = await pool.query('UPDATE recorrido_alumno SET proyecto=? WHERE alumno_id=? AND correo_aprobado=TRUE', [JSON.stringify({ anuncio, respuesta, organizacion }), req.alumno.alumno_id]);
+  if (!resultado.matchedRows && !resultado.affectedRows && !resultado.info?.includes('Rows matched: 1')) {
+    return res.status(409).json({ error: 'Completa primero el laboratorio de correo.' });
+  }
+  res.json({ guardado: true });
+});
+
+const ejercicios = {
+  diagnostico: { archivo: 'adjuntar', enlace: 'verificar', permiso: 'lector' },
+  seguridad: { abrir: 'no', remitente: 'canal-oficial', reporte: 'reportar' },
+  drive: { acceso: 'restringido', destinatario: 'equipo@example.test', permiso: 'lector' }
+};
+
+router.get('/ejercicios', async (req, res) => {
+  const [resultados] = await pool.query('SELECT ejercicio, aprobado FROM ejercicios_alumno WHERE alumno_id=?', [req.alumno.alumno_id]);
+  res.set('Cache-Control', 'no-store').json(resultados);
+});
+
+router.put('/ejercicios/:tipo', async (req, res) => {
+  const { tipo } = req.params;
+  if (!Object.hasOwn(ejercicios, tipo)) return res.sendStatus(404);
+  const esperado = ejercicios[tipo];
+  const campos = Object.keys(esperado);
+  if (campos.some(campo => typeof req.body?.[campo] !== 'string' || !req.body[campo].trim() || req.body[campo].length > 150)) {
+    return res.status(400).json({ error: 'Completa todos los campos.' });
+  }
+  const errores = campos.filter(campo => req.body[campo].trim().toLowerCase() !== esperado[campo]);
+  const aprobado = errores.length === 0;
+  await pool.query('INSERT INTO ejercicios_alumno (alumno_id, ejercicio, aprobado) VALUES (?, ?, ?) ON DUPLICATE KEY UPDATE aprobado=GREATEST(aprobado, VALUES(aprobado))', [req.alumno.alumno_id, tipo, aprobado]);
+  res.json({ aprobado, errores, recomendado: tipo === 'diagnostico' ? ({ archivo: 1, enlace: 7, permiso: 8 }[errores[0]] ?? 8) : null });
+});
 const base={avatar:{tipo:'neutro'},meta_semanal:3,tamano_texto:'normal',favoritos:[]};
 const ids=new Set(catalogo.map(m=>m.id));
 function avatarValido(a){
@@ -48,16 +114,33 @@ router.get('/repaso',async(req,res)=>{
 });
 router.post('/repaso',async(req,res)=>{
  const {evento_id,modulo_id,actividad,nivel='guiado',respuestas}=req.body||{};
- if(typeof evento_id!=='string'||!/^[a-f0-9-]{36}$/i.test(evento_id)||!ids.has(modulo_id)||!['sopa','preguntas','tarjetas','parejas','simulador'].includes(actividad)||!['guiado','reto'].includes(nivel))return res.status(400).json({error:'La actividad no es válida.'});
+ if(typeof evento_id!=='string'||!/^[a-f0-9-]{36}$/i.test(evento_id)||!ids.has(modulo_id)||!['sopa','preguntas','tarjetas','parejas','simulador','memorama'].includes(actividad)||!['guiado','reto'].includes(nivel))return res.status(400).json({error:'La actividad no es válida.'});
  let aciertos=null,total=null,reforzar=[];
  if(actividad==='preguntas'||actividad==='simulador'){
   const m=materiales[modulo_id];const preguntas=actividad==='simulador'?simuladores[modulo_id].pasos:[...m.conceptos.slice(0,3).map((c,i)=>({correcta:i,opciones:m.conceptos,explicacion:c.definicion,pregunta:c.palabra})),m.caso];
   if(!Array.isArray(respuestas)||respuestas.length!==preguntas.length||respuestas.some((r,i)=>!Number.isInteger(r)||r<0||r>=preguntas[i].opciones.length))return res.status(400).json({error:'Completa todas las decisiones antes de guardar.'});
   total=preguntas.length;aciertos=respuestas.filter((r,i)=>r===preguntas[i].correcta).length;reforzar=preguntas.filter((p,i)=>p.correcta!==respuestas[i]).map(p=>p.explicacion);
  }
- const [[anterior]]=await pool.query('SELECT alumno_id,modulo_id,actividad FROM practica_alumno WHERE evento_id=?',[evento_id]);
- if(anterior)return res.status(anterior.alumno_id===req.alumno.alumno_id&&anterior.modulo_id===modulo_id&&anterior.actividad===actividad?200:409).json({repetido:true});
- try{await pool.query('INSERT INTO practica_alumno(evento_id,alumno_id,modulo_id,actividad,nivel,aciertos,total,reforzar) VALUES(?,?,?,?,?,?,?,?)',[evento_id,req.alumno.alumno_id,modulo_id,actividad,nivel,aciertos,total,JSON.stringify(reforzar)]);}catch(e){if(e.code==='ER_DUP_ENTRY')return res.status(409).json({error:'Esta actividad ya fue enviada. Actualiza tus resultados.'});throw e;}
+ async function respuestaRepetida() {
+   const [[anterior]] = await pool.query(
+     'SELECT alumno_id,modulo_id,actividad,nivel,aciertos,total,reforzar FROM practica_alumno WHERE evento_id=?',
+     [evento_id]
+   );
+   const igual = anterior && anterior.alumno_id === req.alumno.alumno_id &&
+     anterior.modulo_id === modulo_id && anterior.actividad === actividad &&
+     anterior.nivel === nivel && anterior.aciertos === aciertos && anterior.total === total &&
+     anterior.reforzar === JSON.stringify(reforzar);
+   return res.status(igual ? 200 : 409).json(igual
+     ? { repetido: true, guardado: true, aciertos, total, reforzar }
+     : { error: 'El identificador ya corresponde a otra práctica.' });
+ }
+ try {
+   await pool.query('INSERT INTO practica_alumno(evento_id,alumno_id,modulo_id,actividad,nivel,aciertos,total,reforzar) VALUES(?,?,?,?,?,?,?,?)',
+     [evento_id,req.alumno.alumno_id,modulo_id,actividad,nivel,aciertos,total,JSON.stringify(reforzar)]);
+ } catch (error) {
+   if (error.code === 'ER_DUP_ENTRY') return respuestaRepetida();
+   throw error;
+ }
  res.status(201).json({guardado:true,aciertos,total,reforzar});
 });
 export default router;

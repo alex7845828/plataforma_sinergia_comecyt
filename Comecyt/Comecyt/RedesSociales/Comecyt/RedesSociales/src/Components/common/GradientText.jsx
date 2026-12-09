@@ -1,7 +1,7 @@
 // src/Components/GradientText.jsx
 
 import { useState, useCallback, useEffect, useRef } from 'react';
-import { motion, useMotionValue, useAnimationFrame, useTransform } from 'framer-motion';
+import { motion, useMotionValue, useTransform } from 'framer-motion';
 import './GradientText.css';
 
 export default function GradientText({
@@ -15,6 +15,7 @@ export default function GradientText({
   yoyo = true,
   style = {} // Añadido para poder pasar estilos directamente al div contenedor
 }) {
+  void motion; // ESLint base no cuenta la referencia de motion.div en JSX.
   const [isPaused, setIsPaused] = useState(false);
   const progress = useMotionValue(0);
   const elapsedRef = useRef(0);

@@ -15,3 +15,7 @@ build/
 /tmp/
 /Comecyt/Backend/Certificados/
 **/public/avatars/
+
+# Instaladores generados y entorno aislado de prueba
+/packaging/windows/work/
+/entregables/

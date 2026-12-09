@@ -1,3 +1,4 @@
+import {avisar} from '../../services/alertas';
 // src/pages/contenido/modulo_5_contenido_3.jsx
 import React, { useState, useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
@@ -169,11 +170,11 @@ const Modulo5Contenido3 = () => {
                     navigate(`/modulo/${MODULO_ID}/contenido/${NUM_CONTENIDO + 1}`);
                 }
             } else {
-                alert('Error al guardar progreso. Intenta de nuevo.');
+                avisar('Error al guardar progreso. Intenta de nuevo.');
             }
         } catch (err) {
             console.error("Error al avanzar:", err.response?.data || err);
-            alert('Error de conexión al guardar progreso');
+            avisar('Error de conexión al guardar progreso');
         } finally {
             setGuardando(false);
         }

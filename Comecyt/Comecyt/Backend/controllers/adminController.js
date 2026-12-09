@@ -81,37 +81,25 @@ export const crearAdminRegistro = async (req, res) => {
 
 // ========= REGISTRO DOCENTE =========
 export const crearDocenteAdmin = async (req, res) => {
-  console.log('📝 [DOCENTE] 1. Entró al endpoint /api/admin/docentes');
-
   try {
     const { nombre, apellido, correo, contraseña } = req.body;
-    if (!nombre || !apellido || !correo || !contraseña) {
-      return res.status(400).json({ message: "Nombre, apellido, correo y contraseña son obligatorios" });
+    const [coincidencias] = await pool.query(
+      'SELECT correo FROM DOCENTE WHERE correo=? UNION ALL SELECT correo FROM ALUMNO WHERE correo=? UNION ALL SELECT correo FROM usuarios WHERE correo=?',
+      [correo, correo, correo]
+    );
+    if (coincidencias.length) {
+      return res.status(409).json({ message: 'Ya existe una cuenta con ese correo.' });
     }
-
-    console.log('🔍 [DOCENTE] 3. Verificando si existe correo...');
-    const [existe] = await pool.query("SELECT docente_id FROM DOCENTE WHERE correo =?", [correo]);
-    console.log('✅ [DOCENTE] 3. Verificación OK. Existe:', existe.length > 0);
-
-    if (existe.length > 0) {
-      return res.status(400).json({ message: "Ya existe un docente con ese correo" });
-    }
-
-    console.log('🔐 [DOCENTE] 4. Hasheando contraseña...');
     const hash = await bcrypt.hash(contraseña, 10);
-    console.log('✅ [DOCENTE] 4. Hash generado');
-
-    console.log('💾 [DOCENTE] 5. Ejecutando INSERT...');
     const [result] = await pool.query(
-      "INSERT INTO DOCENTE (nombre, apellido, contraseña, correo) VALUES (?,?,?,?)",
+      'INSERT INTO DOCENTE (nombre, apellido, contraseña, correo) VALUES (?,?,?,?)',
       [nombre, apellido, hash, correo]
     );
-    console.log('✅ [DOCENTE] 5. INSERT exitoso. ID:', result.insertId);
-
     res.status(201).json({ docente_id: result.insertId, nombre, apellido, correo, total_reportes: 0 });
   } catch (error) {
-    console.error("💥 [DOCENTE] ERROR:", error);
-    res.status(500).json({ message: "Error al crear docente: " + error.message });
+    if (error.code === 'ER_DUP_ENTRY') return res.status(409).json({ message: 'Ya existe una cuenta con ese correo.' });
+    console.error('Error al crear docente:', error.code || error.message);
+    res.status(500).json({ message: 'No se pudo crear el docente. Intenta nuevamente.' });
   }
 };
 

@@ -114,7 +114,7 @@
   gap:clamp(24px,3vw,56px);
   padding:clamp(24px,3.4vw,64px);
   background-color:#003f38;
-  background-image:linear-gradient(90deg,#002e2bd9 0%,#002e2b9c 23%,transparent 43%),url('/images/acceso/agora-fondo-3d.png');
+  background-image:linear-gradient(90deg,#002e2bd9 0%,#002e2b9c 23%,transparent 43%),var(--acceso-fondo,url('/images/acceso/agora-fondo-3d.png'));
   background-size:cover;
   background-position:center;
   box-sizing:border-box;

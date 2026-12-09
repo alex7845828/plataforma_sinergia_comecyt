@@ -27,6 +27,15 @@ router.use(["/login", "/login-universal", "/login/docente"], limitarAcceso({ lim
 
 console.log('🔥 [AUTH ROUTES] Cargando rutas de auth...');
 
+router.get('/sesion',verifyToken,async(req,res)=>{
+ const rol=req.user.rol||req.user.role;
+ if(rol==='admin')return res.json({role:rol,user:{id:req.user.id,correo:ADMIN_USUARIO,rol,nombre:'Administrador'}});
+ const tabla=rol==='alumno'?'ALUMNO':'DOCENTE';const columna=rol==='alumno'?'alumno_id':'docente_id';
+ const [[cuenta]]=await pool.query(`SELECT ${columna} AS id,nombre,apellido,correo FROM ${tabla} WHERE ${columna}=?`,[req.user.id]);
+ if(!cuenta)return res.status(401).json({error:'Cuenta no disponible.',codigo:'SESION_VENCIDA'});
+ res.json({role:rol,user:{...cuenta,rol}});
+});
+
 // ✅ RUTA DE PRUEBA - Para verificar que el router se monta
 router.get('/test', (req, res) => {
     console.log('✅ GET /api/auth/test funciona');
@@ -104,7 +113,7 @@ router.post(["/login", "/login-universal"], async (req, res) => {
     const { contraseña, rol } = req.body;
     const correo = typeof req.body.correo === "string" ? req.body.correo.trim().toLowerCase() : req.body.correo;
 
-    if (typeof correo !== 'string' || typeof contraseña !== 'string' || !correo || !contraseña) {
+    if (typeof correo !== 'string' || typeof contraseña !== 'string' || !correo || !contraseña || correo.length>150 || Buffer.byteLength(contraseña)>72) {
         return res.status(400).json({ error: 'Usuario y contraseña son obligatorios' });
     }
 

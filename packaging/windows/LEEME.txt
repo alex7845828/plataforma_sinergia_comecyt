@@ -1,0 +1,40 @@
+ÁGORA · COMECYT — Edición local de pruebas para Windows x64
+
+1. Ejecuta Agora-Pruebas-Windows-x64.exe y acepta instalar.
+2. Abre ÁGORA Pruebas desde el escritorio.
+3. Espera a que termine la preparación del primer inicio.
+4. Pulsa «Ver mis cuentas de demostración» y después «Abrir plataforma».
+5. Al terminar, pulsa «Detener y salir» en la ventana de ÁGORA.
+
+Incluye Node.js 22.14.0, MariaDB 10.4.32, la interfaz compilada y el catálogo
+de 11 módulos y 81 contenidos. No requiere instalar XAMPP, Node o npm.
+Requiere Windows 10/11 de 64 bits, .NET Framework 4.x y un navegador.
+Se instala para el usuario actual sin crear servicios de Windows.
+
+Cada equipo crea su propia base y contraseñas aleatorias. Los datos se guardan
+en %LOCALAPPDATA%\AgoraPruebas\datos y se conservan al cerrar o reinstalar.
+Esta edición no conecta ni sincroniza automáticamente con la plataforma
+original o con las otras computadoras. No incluye alumnos ni claves reales.
+La cuenta docente de demostración tiene asignado el alumno de prueba.
+No es un servidor destinado a publicarse en Internet.
+
+El tutor requiere Internet y una clave propia: pulsa «Configurar clave del
+tutor», completa OPENROUTER_API_KEY= y reinicia ÁGORA. No compartas ese archivo.
+Los videos de YouTube, Educaplay y los enlaces externos requieren Internet.
+Las funciones de grupos y otros servicios aún pendientes de interfaz en el
+repositorio conservan el mismo estado de desarrollo en esta edición.
+
+El ejecutable no tiene firma digital comercial. Si Windows lo bloquea,
+consulta a la persona responsable del equipo; no desactives su protección.
+Ante errores, consulta arranque.log en la carpeta de datos. No envíes
+configuracion.json, Accesos.txt ni Tutor.env: contienen información privada.
+
+Para retirar la aplicación, detén ÁGORA y elimina su acceso directo y la
+carpeta %LOCALAPPDATA%\Programs\AgoraPruebas. Los datos permanecen separados;
+respalda la carpeta de datos antes de eliminarla si deseas conservar avances.
+
+Licencias: consulta licenses/ y los archivos LICENSE de las dependencias.
+Node.js (MIT y licencias de terceros): https://github.com/nodejs/node/tree/v22.14.0
+MariaDB 10.4.32 (GPLv2 y terceros), código fuente correspondiente:
+https://archive.mariadb.org/mariadb-10.4.32/source/
+El código de construcción de esta edición está en packaging/windows/ del repositorio.

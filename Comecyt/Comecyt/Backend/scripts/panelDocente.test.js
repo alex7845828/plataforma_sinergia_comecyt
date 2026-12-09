@@ -44,7 +44,7 @@ test('Panel docente: cifras, promedios, archivos y cuenta',async t=>{
    const lista=await request('/calificaciones',token);assert.deepEqual(lista.data,panel.data.calificaciones);
    assert.equal(resumen.data.promedioGeneral,panel.data.resumen.promedioGeneral);
    const recalculado=resumirCalificaciones(lista.data);assert.equal(recalculado.promedioGeneral,resumen.data.promedioGeneral);
-   for(const [campo,tabla] of [['totalAlumnos','ALUMNO'],['totalModulos','MODULO'],['totalCertificados','CERTIFICADO']]){const [[r]]=await pool.query(`SELECT COUNT(*) AS total FROM ${tabla}`);assert.equal(panel.data.resumen[campo],r.total);}
+   for(const [campo,tabla] of [['totalAlumnos','ALUMNO'],['totalModulos','MODULO'],['totalCertificados','CERTIFICADO']]){const [[r]]=await pool.query(tabla==='ALUMNO'?'SELECT COUNT(DISTINCT ga.alumno_id) AS total FROM grupo_alumnos ga JOIN grupos_aprendizaje g ON g.grupo_id=ga.grupo_id WHERE g.docente_id=?':tabla==='CERTIFICADO'?'SELECT COUNT(DISTINCT c.certificado_id) AS total FROM CERTIFICADO c JOIN grupo_alumnos ga ON ga.alumno_id=c.alumno_id JOIN grupos_aprendizaje g ON g.grupo_id=ga.grupo_id WHERE g.docente_id=?':'SELECT COUNT(*) AS total FROM MODULO',tabla==='MODULO'?[]:[docente.docente_id]);assert.equal(panel.data.resumen[campo],r.total);}
    assert.ok(lista.data.every(r=>r.evaluacion&&r.titulo_modulo&&r.puntaje_maximo!==undefined));
   });
   await t.test('el avance no desaparece cuando no existen calificaciones',async()=>{

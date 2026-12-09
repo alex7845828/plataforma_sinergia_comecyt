@@ -2,7 +2,7 @@ import { stat } from 'node:fs/promises';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 
-const directorioCertificados = fileURLToPath(new URL('../Certificados/', import.meta.url));
+const directorioCertificados = process.env.CERTS_DIR || fileURLToPath(new URL('../Certificados/', import.meta.url));
 
 export async function consultarArchivoCertificado(ruta, directorio = directorioCertificados) {
   const nombre = typeof ruta === 'string' ? ruta.split(/[/\\]/).pop() : '';

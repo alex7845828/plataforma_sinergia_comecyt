@@ -47,4 +47,12 @@ router.post('/recuperaciones/:id/emitir',verifyAdmin,async(req,res)=>{
  const [r]=await pool.query("UPDATE recuperaciones_acceso SET token_hash=?,expira_en=DATE_ADD(NOW(),INTERVAL 30 MINUTE),estado='emitido',responsable=?,verificacion=? WHERE solicitud_id=? AND estado IN ('pendiente','emitido')",[hash,req.user.correo,verificacion.trim(),req.params.id]);
  if(!r.affectedRows)return res.status(404).json({error:'Solicitud no disponible.'});res.set('Cache-Control','no-store').json({codigo,mensaje:'Código de un solo uso, válido durante 30 minutos. Compártelo por el canal verificado con la persona.'});
 });
+router.get('/proyectos', async (req, res) => {
+  const alcance = esAdmin(req.user) ? '' : 'AND EXISTS (SELECT 1 FROM grupo_alumnos ga JOIN grupos_aprendizaje g ON g.grupo_id=ga.grupo_id WHERE ga.alumno_id=p.alumno_id AND g.docente_id=?)';
+  const [proyectos] = await pool.query(
+    'SELECT p.alumno_id,a.correo,p.proyecto FROM recorrido_alumno p JOIN ALUMNO a ON a.alumno_id=p.alumno_id WHERE p.proyecto IS NOT NULL ' + alcance + ' ORDER BY p.alumno_id',
+    esAdmin(req.user) ? [] : [req.user.id]
+  );
+  res.set('Cache-Control', 'no-store').json(proyectos);
+});
 export default router;

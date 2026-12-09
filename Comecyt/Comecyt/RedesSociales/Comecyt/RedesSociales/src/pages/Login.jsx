@@ -1,3 +1,5 @@
+import useEstadoAlerta from '../hooks/useEstadoAlerta';
+import {avisar} from '../services/alertas';
 // src/pages/Login.jsx
 import { useState, useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
@@ -7,7 +9,7 @@ import axios from 'axios';
 function Login() {
     const [correo, setCorreo] = useState('');
     const [contraseña, setContraseña] = useState('');
-    const [error, setError] = useState('');
+    const [error, setError] = useEstadoAlerta('', 'error');
     const [loading, setLoading] = useState(false);
     const [rolSeleccionado, setRolSeleccionado] = useState(null);
     const [modo, setModo] = useState('login');
@@ -108,7 +110,7 @@ function Login() {
             });
 
             console.log("✅ Registro exitoso:", res.data);
-            alert('Registro exitoso como ' + rolSeleccionado + '. Ahora inicia sesión.');
+            avisar('Registro exitoso como ' + rolSeleccionado + '. Ahora inicia sesión.');
 
             setNombre('');
             setApellido('');

@@ -1,3 +1,5 @@
+import useEstadoAlerta from '../hooks/useEstadoAlerta';
+import useAviso from '../hooks/useAviso';
 // src/pages/UsuariosAdmin.jsx
 import { useCallback, useEffect, useState } from "react";
 import { useAuth } from "../context/auth";
@@ -7,7 +9,7 @@ export default function UsuariosAdmin() {
   const { api } = useAuth();
   const [alumnos, setAlumnos] = useState([]);
   const [loading, setLoading] = useState(true);
-  const [error, setError] = useState("");
+  const [error, setError] = useEstadoAlerta('', 'error');
 
   const [editing, setEditing] = useState(null); // id del alumno en edición
   const [form, setForm] = useState({
@@ -31,18 +33,14 @@ export default function UsuariosAdmin() {
   const [showConfirmPass, setShowConfirmPass] = useState(false);
 
   // 🔔 Toast notificaciones
-  const [toast, setToast] = useState({
-    visible: false,
-    message: "",
-    type: "info", // "success" | "error" | "info"
-  });
+  const [toast, setToast] = useAviso();
 
   const showToast = useCallback((message, type = "info") => {
     setToast({ visible: true, message, type });
     setTimeout(() => {
       setToast((t) => ({ ...t, visible: false }));
     }, 2500);
-  }, []);
+  }, [setToast]);
 
   const cargarAlumnos = useCallback(async () => {
     try {
@@ -67,7 +65,7 @@ export default function UsuariosAdmin() {
     } finally {
       setLoading(false);
     }
-  }, [api, showToast]);
+  }, [api, showToast, setError]);
 
   useEffect(() => {
     cargarAlumnos();

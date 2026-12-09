@@ -1,8 +1,14 @@
-import { prepararSeguimiento } from './services/prepararSeguimiento.js';
+import {origenPermitido,cabecerasSeguras,verificarWebhook} from './middleware/seguridadHttp.js';
+import experienciaRoutes from './routes/experiencia.js';
+import { auditoria } from './middleware/auditoria.js';
+import revisionesLeccion from './routes/revisionesLeccion.js';
+import sistemaRoutes from './routes/sistema.js';
+import gestionRoutes from './routes/gestionAcademica.js';
+import { prepararPlataforma } from './services/prepararPlataforma.js';
 import tutorRoutes from './routes/tutor.js';
 import { verifyToken, verifyAdmin, verifyAlumno } from './middleware/auth.js';
 import { alumnoActual } from './middleware/alumnoActual.js';
-import { JWT_SECRET } from "./config/seguridad.js";
+
 import cors from "cors";
 import dotenv from "dotenv";
 import express from "express";
@@ -12,7 +18,7 @@ import { OpenAI } from "openai";
 import multer from 'multer';
 import path from 'path';
 import fs from 'fs';
-import jwt from "jsonwebtoken";
+
 
 // ✅ RUTAS - CORREGIDOS LOS NOMBRES chan no jala
 import authRoutes from "./routes/authRoutes.js";
@@ -34,26 +40,16 @@ const PHONE_NUMBER_ID = process.env.WHATSAPP_PHONE_NUMBER_ID;
 // Configuración OpenAI
 const openai = process.env.OPENAI_API_KEY ? new OpenAI({ apiKey: process.env.OPENAI_API_KEY }) : null;
 
-const allowedOrigins = [
-  "https://comecyt.vercel.app",
-  "https://comecyt-wb2i.vercel.app",
-  "http://localhost:5173",
-  "http://localhost:3000",
-];
-
-// ⚡ Configuración CORS - ACEPTA CUALQUIER LOCALHOST:* AUTOMÁTICAMENTE
-app.use(cors({
-    origin: true,
-    credentials: true
-}));
-
-app.use(express.json({ limit: '10mb' }));
+app.disable('x-powered-by');
+app.use(cabecerasSeguras);
+app.use(cors({origin(origin,callback){callback(null,origenPermitido(origin));}}));
+app.use(express.json({limit:'1mb',verify(req,_res,buf){if(req.path==='/webhook')req.rawBody=Buffer.from(buf);}}));
 app.use(express.urlencoded({ extended: true, limit: '10mb' }));
 
 // Servir archivos estáticos
 app.use('/avatars', express.static('public/avatars'));
 // ✅ Carpeta pública para PDFs de certificados
-const CERTS_DIR = path.join(process.cwd(), 'Certificados');
+const CERTS_DIR = process.env.CERTS_DIR || path.join(process.cwd(), 'Certificados');
 if (!fs.existsSync(CERTS_DIR)) {
   fs.mkdirSync(CERTS_DIR, { recursive: true });
 }
@@ -88,24 +84,6 @@ const upload = multer({
     }
   }
 });
-
-// ===== MIDDLEWARE VERIFICAR TOKEN =====
-const verificarToken = (req, res, next) => {
-  const authHeader = req.headers['authorization'];
-  const token = authHeader && authHeader.split(' ')[1];
-
-  if (!token) {
-    return res.status(401).json({ error: 'Token no proporcionado' });
-  }
-
-  try {
-    const decoded = jwt.verify(token, JWT_SECRET);
-    req.user = decoded;
-    next();
-  } catch (err) {
-    return res.status(403).json({ error: 'Token inválido o expirado' });
-  }
-};
 
 // 📝 Middleware para log global de requests
 app.use((req, res, next) => {
@@ -283,7 +261,7 @@ app.get('/webhook', (req, res) => {
   const token = req.query['hub.verify_token'];
   const challenge = req.query['hub.challenge'];
 
-  if (mode && token === VERIFY_TOKEN) {
+  if (VERIFY_TOKEN && mode === 'subscribe' && token === VERIFY_TOKEN) {
     console.log('✅ WEBHOOK DE WHATSAPP VERIFICADO');
     res.status(200).send(challenge);
   } else {
@@ -293,7 +271,7 @@ app.get('/webhook', (req, res) => {
 });
 
 // WEBHOOK DE WHATSAPP - RECIBIR MENSAJES POST - ACTUALIZADO
-app.post('/webhook', async (req, res) => {
+app.post('/webhook', verificarWebhook, async (req, res) => {
   const body = req.body;
 
   if (body.object === 'whatsapp_business_account') {
@@ -440,6 +418,11 @@ app.use("/api/auth", authRoutes);
 
 console.log('🔥 [SERVER] Montando /api/alumno...');
 app.use("/api/tutor", tutorRoutes);
+app.use(auditoria);
+app.use('/api/revisiones-leccion', revisionesLeccion);
+app.use('/api/sistema', sistemaRoutes);
+app.use('/api/gestion', gestionRoutes);
+app.use('/api/experiencia', experienciaRoutes);
 app.use("/api/alumno", alumnoRoutes);
 app.use("/api/modulo", modulosRoutes);
 app.use("/api/docente", docenteRoutes);
@@ -471,6 +454,14 @@ function printRoutes() {
   console.log('=====================================\n');
 }
 
+// La distribución Windows sirve la interfaz compilada desde la misma dirección local.
+if (process.env.AGORA_STATIC_DIR) {
+  app.use(express.static(process.env.AGORA_STATIC_DIR));
+  app.use((req,res,next) => {
+    if (req.method === 'GET' && !/^\/(api|avatars|certificados)(\/|$)/.test(req.path) && req.accepts('html')) return res.sendFile(path.join(process.env.AGORA_STATIC_DIR, 'index.html'));
+    next();
+  });
+}
 // 🚫 Middleware para rutas no encontradas
 app.use((req, res) => {
   console.log(`❌ [404] Ruta no encontrada: ${req.method} ${req.originalUrl}`);
@@ -483,6 +474,7 @@ app.use((req, res) => {
 
 // 💥 Middleware de manejo de errores global
 app.use((err, req, res, next) => {
+  if(res.headersSent)return next(err);
   if (err instanceof multer.MulterError) return res.status(err.code === 'LIMIT_FILE_SIZE' ? 413 : 400).json({ error: err.code === 'LIMIT_FILE_SIZE' ? 'La imagen supera el límite de 5 MB.' : 'El archivo de avatar no es válido.' });
   if (err.type === 'entity.too.large') return res.status(413).json({ error: 'La solicitud supera el tamaño permitido.' });
   if (err.type === 'entity.parse.failed') return res.status(400).json({ error: 'El contenido JSON no es válido.' });
@@ -494,10 +486,10 @@ app.use((err, req, res, next) => {
 const PORT = process.env.PORT || 4000;
 
 // Completar migraciones idempotentes antes de aceptar peticiones.
-await prepararSeguimiento(pool);
+await prepararPlataforma(pool);
 
 // 🚀 Iniciar servidor con manejo de errores
-const server = app.listen(PORT, () => {
+const server = app.listen(PORT, process.env.AGORA_HOST || undefined, () => {
   printRoutes(); // Ahora sí existe el router
   console.log(`\n========================================`);
   console.log(`✅ Servidor corriendo en http://localhost:${PORT}`);

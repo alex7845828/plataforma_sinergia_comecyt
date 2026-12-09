@@ -1,3 +1,5 @@
+import useEstadoAlerta from '../hooks/useEstadoAlerta';
+import {avisar} from '../services/alertas';
 // src/pages/Registro.jsx
 import { useState } from "react";
 import { useNavigate, useSearchParams, Link } from "react-router-dom";
@@ -14,7 +16,7 @@ export default function Registro() {
     const [password, setPassword] = useState("");
     const [confirmar, setConfirmar] = useState("");
     const [telefono, setTelefono] = useState("");
-    const [error, setError] = useState("");
+    const [error, setError] = useEstadoAlerta('', 'error');
     const [loading, setLoading] = useState(false);
     const [verPass, setVerPass] = useState(false);
     const [verConfirm, setVerConfirm] = useState(false);
@@ -70,7 +72,7 @@ export default function Registro() {
                 throw new Error(data.message || 'Error al registrar');
             }
 
-            alert(`✅ Registro exitoso como ${tituloRol}. Ahora inicia sesión.`);
+            avisar(`✅ Registro exitoso como ${tituloRol}. Ahora inicia sesión.`);
             navigate("/login");
 
         } catch (err) {

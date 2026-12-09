@@ -33,7 +33,7 @@ Si ya existe `.env`, conserva tu configuración y edítala; no la sobrescribas c
 node -e "console.log(require('node:crypto').randomBytes(48).toString('hex'))"
 ```
 
-Copia el resultado en `JWT_SECRET`. No subas esta clave a Git. Una clave nueva invalida las sesiones anteriores. `OPENAI_API_KEY` es opcional para las funciones que usan esa integración.
+Copia el resultado en `JWT_SECRET`. No subas esta clave a Git. Una clave nueva invalida las sesiones anteriores. Para habilitar el tutor, configura `OPENROUTER_API_KEY` en el `.env` del backend; `OPENROUTER_MODEL` selecciona el modelo. Deja estas claves fuera de Git y del frontend. `OPENAI_API_KEY` solo corresponde a las funciones que todavía usen esa integración.
 
 ## Base nueva o traslado de la base actual
 
@@ -48,11 +48,10 @@ cd Comecyt/Comecyt/Backend
 npm.cmd run catalogo:revisar
 npm.cmd run catalogo:aplicar
 npm.cmd run datos:preparar
-npm.cmd run admin:configurar
 npm.cmd run datos:revisar
 ```
 
-Estos comandos sincronizan el catálogo, crean las tablas de seguimiento faltantes, configuran la cuenta `agora` y revisan inconsistencias. Usa la contraseña administrativa acordada. Una instalación vacía no contiene cuentas de alumnos o docentes: créalas desde los flujos de registro correspondientes. Si el catálogo detecta relaciones antiguas incompatibles, detente y consulta `Comecyt/README.md`, especialmente la migración de Seguridad Digital; no borres datos para forzar la sincronización.
+Estos comandos sincronizan el catálogo, preparan las tablas de seguimiento, gestión, experiencia, tutor y observabilidad, y revisan inconsistencias. El backend también ejecuta esta preparación al arrancar. En una **base nueva**, ejecuta además `npm.cmd run admin:configurar` una sola vez para crear la cuenta `agora`. No lo ejecutes sobre una base restaurada: el script actualiza la contraseña de `agora` si ya existe. Una instalación vacía no contiene cuentas de alumnos o docentes: los alumnos pueden registrarse y el administrador crea las cuentas docentes desde su panel. Si el catálogo detecta relaciones antiguas incompatibles, detente y consulta `Comecyt/README.md`, especialmente la migración de Seguridad Digital; no borres datos para forzar la sincronización.
 
 ## Arrancar
 
@@ -89,4 +88,4 @@ npm.cmd run pc:sincronizar
 
 El último comando sincroniza módulos, descripciones, lecciones y evaluaciones con el catálogo versionado, prepara el seguimiento y revisa incidencias. Conserva cuentas, resultados e historial y se detiene ante IDs incompatibles. Si falla, no borres tablas ni importes el esquema vacío para forzarlo.
 
-La actualización del catálogo no copia las cuentas, calificaciones ni PDF de otra PC. Para que ambos equipos tengan también esos mismos datos, traslada el respaldo completo por un medio privado según las instrucciones anteriores. Las mejoras que siguen en integración están documentadas en AVANCE_2026-12-01.md.
+La actualización del catálogo no copia las cuentas, calificaciones ni PDF de otra PC. Para que ambos equipos tengan también esos mismos datos, traslada el respaldo completo por un medio privado según las instrucciones anteriores. Consulta el estado local posterior en `AVANCE_2026-12-01.md`.

@@ -1,3 +1,4 @@
+import useEstadoAlerta from '../hooks/useEstadoAlerta';
 import { useState } from "react";
 import { Link, Navigate, useNavigate, useSearchParams } from "react-router-dom";
 import { ArrowRight, CircleAlert } from "lucide-react";
@@ -5,16 +6,13 @@ import CampoClave from "../Components/common/CampoClave";
 import MarcoAcceso from "../Components/common/MarcoAcceso";
 
 const API_URL = import.meta.env.VITE_API_URL || "";
-const perfiles = new Map([
-  ["alumno", "alumno"], ["docente", "docente"]
-]);
 
 export default function Registro() {
   const [searchParams] = useSearchParams();
   const navigate = useNavigate();
   const perfilSolicitado = searchParams.get("rol");
-  const rol = perfiles.has(perfilSolicitado) ? perfilSolicitado : "alumno";
-  const [error, setError] = useState("");
+  const rol = "alumno";
+  const [error, setError] = useEstadoAlerta('', 'error');
   const [cargando, setCargando] = useState(false);
 
   async function registrar(evento) {
@@ -67,11 +65,11 @@ export default function Registro() {
     }
   }
 
-  if (perfilSolicitado === "admin") return <Navigate to="/login" replace state={{ perfil: "admin" }} />;
+  if (perfilSolicitado === "admin" || perfilSolicitado === "docente") return <Navigate to="/login" replace />;
 
   return (
     <MarcoAcceso tituloId="titulo-registro">
-      <h2 id="titulo-registro">Crear cuenta de {perfiles.get(rol)}</h2>
+      <h2 id="titulo-registro">Crear cuenta de alumno</h2>
       <p className="acceso-agora__indicacion">Completa tus datos. El teléfono es opcional.</p>
       <form className="acceso-agora__formulario" onSubmit={registrar} aria-busy={cargando} noValidate>
         {error && <div className="acceso-agora__alerta" role="alert"><CircleAlert size={20} aria-hidden="true" /><span>{error}</span></div>}

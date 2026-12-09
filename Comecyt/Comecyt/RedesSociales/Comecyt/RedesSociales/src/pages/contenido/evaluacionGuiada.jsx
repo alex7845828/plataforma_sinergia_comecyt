@@ -1,3 +1,4 @@
+import useEstadoAlerta from '../../hooks/useEstadoAlerta';
 import { useEffect, useRef, useState } from "react";
 import { useAuth } from "../../context/auth";
 import ApoyoAprendizaje from "../../Components/ApoyoAprendizaje";
@@ -11,7 +12,7 @@ export default function EvaluacionGuiada({ moduloId, numeroModulo, tituloModulo,
   const [resultado, setResultado] = useState(null);
   const [ocupado, setOcupado] = useState(false);
   const [completada, setCompletada] = useState(false);
-  const [error, setError] = useState("");
+  const [error, setError] = useEstadoAlerta('', 'error');
   const [intentoCarga, setIntentoCarga] = useState(0);
   const solicitud = useRef(null);
   const enviando = useRef(false);
@@ -23,7 +24,7 @@ export default function EvaluacionGuiada({ moduloId, numeroModulo, tituloModulo,
       if (data.puntaje !== null) setResultado({ puntaje: data.puntaje, aprobado: data.aprobado, intentos: data.intentos });
     }).catch(error => { if (!controller.signal.aborted) setError(error.response?.data?.error || "No pudimos consultar la evaluación. Intenta nuevamente."); });
     return () => controller.abort();
-  }, [api, endpoint, intentoCarga]);
+  }, [api, endpoint, intentoCarga, setError]);
   async function enviar(e) {
     e.preventDefault(); if (enviando.current) return;
     enviando.current = true; setOcupado(true); setError("");

@@ -1,16 +1,36 @@
 export class ErrorTutor extends Error {
  constructor(codigo, mensaje, status=503){super(mensaje);this.codigo=codigo;this.status=status;}
 }
-export async function consultarTutor(messages,{fetchImpl=fetch,timeoutMs=30000,apiKey=process.env.OPENROUTER_API_KEY}={}){
- const control=new AbortController();let timer;
- const limite=new Promise((_,reject)=>{timer=setTimeout(()=>{control.abort();reject(new ErrorTutor('TIEMPO_AGOTADO','El tutor tardó demasiado. Tu pregunta se conserva; puedes reintentar.',504));},timeoutMs);});
- try{
- return await Promise.race([limite,(async()=>{
- const r=await fetchImpl('https://openrouter.ai/api/v1/chat/completions',{method:'POST',signal:control.signal,headers:{Authorization:'Bearer '+apiKey,'Content-Type':'application/json'},body:JSON.stringify({model:'recursive/flint-v1.0:free',stream:false,max_tokens:3000,messages})});
- if(!r.ok)throw new ErrorTutor(r.status===429?'CUOTA_PROVEEDOR':'PROVEEDOR_NO_DISPONIBLE',r.status===429?'El proveedor gratuito está ocupado o su cuota se agotó. Inténtalo más tarde.':'No se pudo conectar con el proveedor del tutor.',r.status===429?429:503);
- const data=await r.json();const texto=data.choices?.[0]?.message?.content;
- if(data.error||typeof texto!=='string'||!texto.trim())throw new ErrorTutor('RESPUESTA_VACIA','El modelo terminó sin enviar una respuesta visible. Puedes reintentar.');
- return texto.trim().slice(0,5000);
- })()]);
- }finally{clearTimeout(timer);control.abort();}
+function errorProveedor(status) {
+ if(status===401||status===403)return new ErrorTutor('CONFIGURACION_PROVEEDOR','La conexión del tutor necesita revisión por el administrador.');
+ if(status===402)return new ErrorTutor('CUOTA_PROVEEDOR','El proveedor no tiene cuota disponible. Contacta al administrador.',429);
+ if(status===429)return new ErrorTutor('CUOTA_PROVEEDOR','El proveedor gratuito está ocupado o su cuota se agotó. Inténtalo más tarde.',429);
+ return new ErrorTutor('PROVEEDOR_NO_DISPONIBLE','No se pudo conectar con el proveedor del tutor. Tu pregunta se conserva.');
+}
+// El router evita depender de un modelo gratuito que puede retirarse.
+export async function consultarTutor(messages,{fetchImpl=fetch,timeoutMs=30000,signal,apiKey=process.env.OPENROUTER_API_KEY,model=process.env.OPENROUTER_MODEL?.trim()||'openrouter/free'}={}){
+ if(!apiKey?.trim())throw new ErrorTutor('CONFIGURACION_PROVEEDOR','Falta configurar la conexión del tutor.');
+ const cancelado=()=>new ErrorTutor('CONSULTA_CANCELADA','Consulta cancelada. Tu pregunta se conserva.',499);
+ if(signal?.aborted)throw cancelado();
+ const inicio=Date.now();
+ for(let intento=0;intento<2;intento++){
+  const control=new AbortController();let timer;let reintentable=true;
+  const restante=Math.max(1,timeoutMs-(Date.now()-inicio));
+  const limite=new Promise((_,reject)=>{timer=setTimeout(()=>{reject(new ErrorTutor('TIEMPO_AGOTADO','El tutor tardó demasiado. Tu pregunta se conserva; puedes reintentar.',504));control.abort();},Math.min(restante,intento===0?Math.ceil(timeoutMs/2):restante));});
+  let cancelar;
+  const cancelacion=new Promise((_,reject)=>{cancelar=()=>{control.abort();reject(cancelado());};signal?.addEventListener('abort',cancelar,{once:true});if(signal?.aborted)cancelar();});
+  try{
+   return await Promise.race([limite,cancelacion,(async()=>{
+    const r=await fetchImpl('https://openrouter.ai/api/v1/chat/completions',{method:'POST',signal:control.signal,headers:{Authorization:'Bearer '+apiKey,'Content-Type':'application/json'},body:JSON.stringify({model:intento===0?model:'openrouter/free',stream:false,max_tokens:3000,messages})});
+    if(!r.ok){reintentable=[404,408,429].includes(r.status)||r.status>=500;throw errorProveedor(r.status);}
+    const data=await r.json();const texto=data.choices?.[0]?.message?.content;
+    if(data.error){const status=Number(data.error.code)||503;reintentable=[404,408,429].includes(status)||status>=500;throw errorProveedor(status);}
+    if(typeof texto!=='string'||!texto.trim())throw new ErrorTutor('RESPUESTA_VACIA','El modelo terminó sin enviar una respuesta visible. Tu pregunta se conserva; puedes reintentar.');
+    return texto.trim().slice(0,5000);
+   })()]);
+  }catch(error){
+   if(signal?.aborted)throw cancelado();
+   if(intento===1||!reintentable||Date.now()-inicio>=timeoutMs)throw error instanceof ErrorTutor?error:new ErrorTutor('CONEXION','No se pudo conectar con el tutor. Tu pregunta se conserva; puedes reintentar.');
+  }finally{signal?.removeEventListener('abort',cancelar);clearTimeout(timer);control.abort();}
+ }
 }

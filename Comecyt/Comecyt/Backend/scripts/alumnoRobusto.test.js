@@ -6,14 +6,16 @@ import express from 'express';
 import jwt from 'jsonwebtoken';
 import { pool } from '../config/database.js';
 import alumnoRoutes from '../routes/alumnoRoutes.js';
+import experienciaRoutes from '../routes/experiencia.js';
 import { evaluacionGuiada } from '../services/evaluacionesGuiadas.js';
 import { registrarIntento, ampliarIntento } from '../services/intentosEvaluacion.js';
 import { describirEstadoCurso } from '../services/estadoCurso.js';
 
-const app=express();app.use(express.json());app.use('/api/alumno',alumnoRoutes);
+const app=express();app.use(express.json());app.use('/api/alumno',alumnoRoutes);app.use('/api/experiencia',experienciaRoutes);
 const server=app.listen(0,'127.0.0.1');await new Promise(r=>server.once('listening',r));
 const firmar=user=>jwt.sign(user,process.env.JWT_SECRET||'secreto_temporal');
 async function request(ruta,token,body,extra={}){const r=await fetch(`http://127.0.0.1:${server.address().port}/api/alumno${ruta}`,{method:body?'POST':'GET',headers:{'Content-Type':'application/json',...(token?{Authorization:`Bearer ${token}`}:{}) ,...extra},...(body?{body:JSON.stringify(body)}:{})});return {status:r.status,data:await r.json()};}
+async function requestRepaso(ruta,token,body){const r=await fetch(`http://127.0.0.1:${server.address().port}/api/experiencia${ruta}`,{method:body?'POST':'GET',headers:{'Content-Type':'application/json',...(token?{Authorization:`Bearer ${token}`}:{})},...(body?{body:JSON.stringify(body)}:{})});return {status:r.status,data:await r.json()};}
 async function fixture(fn,moduloId=1){const db=await pool.getConnection();try{await db.beginTransaction();const correo=`prueba-${randomUUID()}@example.invalid`;const [a]=await db.query('INSERT INTO ALUMNO(nombre,apellido,correo,contraseña) VALUES(?,?,?,?)',['Prueba','Temporal',correo,'hash-no-login']);const examen=evaluacionGuiada(moduloId);for(let n=1;n<examen.numero;n++)await db.query('INSERT INTO contenidos_completados(correo,modulo_id,contenido_id) VALUES(?,?,?)',[correo,moduloId,n]);const contexto={alumnoId:a.insertId,correo,moduloId,respuestas:examen.preguntas.map(p=>p[2]),solicitudId:randomUUID()};await fn(db,contexto,examen);}finally{await db.rollback();db.release();}}
 
 test('Alumno: propiedad, evaluación verificable, reintentos y vista previa',async t=>{
@@ -53,6 +55,29 @@ test('Alumno: propiedad, evaluación verificable, reintentos y vista previa',asy
   });
   await t.test('las rutas antiguas no aceptan puntajes fabricados ni borran intentos',async()=>{
    for(const ruta of ['/evaluacion/resultado','/evaluacion/guardar','/evaluacion/reiniciar'])assert.equal((await request(ruta,token,{evaluacion_id:1,puntaje:15})).status,410);
+  });
+  await t.test('el memorama se registra, se consulta y el reenvío no duplica el logro',async()=>{
+   const evento_id=randomUUID();
+   const practica={evento_id,modulo_id:1,actividad:'memorama',nivel:'guiado'};
+   try{
+    assert.equal((await requestRepaso('/repaso',null)).status,401);
+    assert.equal((await requestRepaso('/repaso',firmar({id:a.alumno_id,correo:a.correo,rol:'docente'}),practica)).status,403);
+    assert.equal((await requestRepaso('/repaso',token,{...practica,modulo_id:999})).status,400);
+    const primero=await requestRepaso('/repaso',token,practica);
+    assert.equal(primero.status,201);
+    assert.equal(primero.data.guardado,true);
+    const repetido=await requestRepaso('/repaso',token,practica);
+    assert.equal(repetido.status,200);
+    assert.equal(repetido.data.repetido,true);
+    assert.equal((await requestRepaso('/repaso',token,{...practica,actividad:'sopa'})).status,409);
+    const historial=await requestRepaso('/repaso',token);
+    assert.equal(historial.status,200);
+    assert.ok(historial.data.actividades.some(item=>item.modulo_id===1&&item.actividad==='memorama'));
+    const [[conteo]]=await pool.query('SELECT COUNT(*) AS total FROM practica_alumno WHERE evento_id=?',[evento_id]);
+    assert.equal(conteo.total,1);
+   }finally{
+    await pool.query('DELETE FROM practica_alumno WHERE evento_id=?',[evento_id]);
+   }
   });
   await t.test('calificación y avance se guardan juntos; un reenvío idéntico no duplica el intento',async()=>fixture(async(db,c,e)=>{
    const r=await registrarIntento(db,c);assert.equal(r.status,200);assert.equal(r.puntaje,e.puntajeMaximo);assert.equal(r.aprobado,true);assert.equal(r.intentos,1);

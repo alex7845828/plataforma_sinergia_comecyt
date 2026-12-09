@@ -6,9 +6,10 @@ const clave = correo => correo.trim().toLowerCase();
 const porcentaje = (cantidad, total) => total > 0 ? Math.round(cantidad * 100 / total) : 0;
 
 // El mismo criterio de lecciones completadas que utiliza el área del alumno.
-export function construirInforme({ alumnos, docentes, modulos, contenidos, completados, guardados, certificados }) {
+export function construirInforme({ alumnos, docentes, modulos, contenidos, completados, guardados, certificados, conciliacionesHistoricas = [] }) {
   const registros = new Map();
   const avances = new Map();
+  const versionesAnteriores = new Map(conciliacionesHistoricas.map(item => [`${item.alumno_id}:${item.modulo_id}`, item]));
   for (const registro of completados) {
     const key = `${clave(registro.correo)}:${registro.modulo_id}`;
     if (!registros.has(key)) registros.set(key, []);
@@ -25,7 +26,13 @@ export function construirInforme({ alumnos, docentes, modulos, contenidos, compl
       const cantidad = lecciones.size;
       const certificado = certificados.find(c => c.alumno_id === alumno.alumno_id && c.modulo_id === modulo.modulo_id);
       const revision = describirEstadoCurso(lecciones, total, true, Boolean(certificado));
-      return { requiere_revision: revision.requiere_revision, lecciones_pendientes: revision.lecciones_pendientes, motivo_revision: revision.motivo_revision, modulo_id: modulo.modulo_id, modulo_nombre: modulo.titulo, total_contenidos: total,
+      const historica = certificado ? versionesAnteriores.get(`${alumno.alumno_id}:${modulo.modulo_id}`) : null;
+      const motivoRevision = historica && revision.requiere_revision
+        ? `Constancia obtenida con la versión de ${historica.total_contenidos} contenidos. Avance del temario actual: ${cantidad}/${total}; pendientes: ${revision.lecciones_pendientes.join(', ')}. La constancia histórica se conserva.`
+        : revision.motivo_revision;
+      return { requiere_revision: revision.requiere_revision, lecciones_pendientes: revision.lecciones_pendientes, motivo_revision: motivoRevision,
+        constancia_version_anterior: Boolean(historica), contenidos_version_constancia: historica?.total_contenidos ?? null,
+        modulo_id: modulo.modulo_id, modulo_nombre: modulo.titulo, total_contenidos: total,
         progreso_actual: cantidad, porcentaje: porcentaje(cantidad, total), completado: total > 0 && cantidad === total,
         certificado_emitido: Boolean(certificado), fecha_emision: certificado?.fecha_emision ?? null };
     });
@@ -71,12 +78,25 @@ export async function cargarInformeAdmin(db, docenteId = null) {
     FROM CERTIFICADO c LEFT JOIN ALUMNO a ON a.alumno_id = c.alumno_id
     LEFT JOIN MODULO m ON m.modulo_id = c.modulo_id
     ORDER BY c.fecha_emision DESC, c.certificado_id DESC`);
+  const [tablaConciliacion] = await db.query("SHOW TABLES LIKE 'respaldo_cambios_curso'");
+  const [respaldoHistorico] = tablaConciliacion.length ? await db.query(
+    "SELECT datos FROM respaldo_cambios_curso WHERE clave = ?", ['conciliacion-evaluacion-historica-49-11-v1']) : [[]];
+  const conciliacionesHistoricas = respaldoHistorico.flatMap(fila => {
+    try {
+      const datos = JSON.parse(fila.datos);
+      return datos.version === 1 && !datos.revertida_en &&
+        datos.alumno_id === 49 && datos.modulo_id === 11 &&
+        datos.version_catalogo_acreditado?.total_contenidos === 4
+        ? [{ alumno_id: 49, modulo_id: 11, total_contenidos: 4 }] : [];
+    } catch { return []; }
+  });
   const asignados = docenteId === null ? null : new Set(await alumnosAsignados(db,docenteId));
   const visibles = asignados ? alumnos.filter(a=>asignados.has(a.alumno_id)) : alumnos;
   const correos = new Set(visibles.map(a=>a.correo));
   return construirInforme({ alumnos:visibles, docentes, modulos, contenidos,
     completados:completados.filter(c=>correos.has(c.correo)), guardados:guardados.filter(c=>correos.has(c.correo)),
-    certificados:asignados?certificados.filter(c=>asignados.has(c.alumno_id)):certificados });
+    certificados:asignados?certificados.filter(c=>asignados.has(c.alumno_id)):certificados,
+    conciliacionesHistoricas });
 }
 
 export async function consultarInformeAdmin(pool) {
