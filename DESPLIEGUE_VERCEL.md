@@ -22,3 +22,13 @@ En backend configurar `CORS_ORIGINS` con el origen exacto de producción de Verc
 Se puede publicar el frontend antes del backend para revisar el diseño, pero login, tutor y guardado requieren backend público y MySQL. Una vez disponible, configurar `VITE_API_URL`, volver a desplegar y probar login, recarga de rutas internas, constancias, imágenes y tutor.
 
 Los pushes a main pueden activar despliegues automáticos al importar el repositorio. Los datos de MySQL, avatares y PDFs no se transfieren mediante Git; necesitan migración y almacenamiento persistente aparte.
+
+## Proyecto publicado
+
+- Proyecto: agora-revision-diseno.
+- URL: https://agora-revision-diseno.vercel.app
+- Rama: main, conectada a GitHub.
+- Root Directory configurado con la carpeta del frontend indicada arriba.
+- Primer despliegue READY; rutas /login, /registro, /perfil y /repaso-sw.js verificadas por HTTPS.
+- El backend sigue pendiente de publicarse y configurar en VITE_API_URL.
+
