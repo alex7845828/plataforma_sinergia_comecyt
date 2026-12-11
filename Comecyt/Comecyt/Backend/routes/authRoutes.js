@@ -108,7 +108,7 @@ router.post('/registrar', (req,res,next) => ['admin','docente'].includes(req.bod
     }
 });
 
-// ✅ LOGIN PRINCIPAL - Busca en usuarios, DOCENTE, ADMINISTRADOR y ALUMNO
+// La administración se autentica únicamente con la cuenta configurada.
 router.post(["/login", "/login-universal"], async (req, res) => {
     const { contraseña, rol } = req.body;
     const correo = typeof req.body.correo === "string" ? req.body.correo.trim().toLowerCase() : req.body.correo;
@@ -150,31 +150,7 @@ router.post(["/login", "/login-universal"], async (req, res) => {
             }
         }
 
-        // 3. Si no está, buscar en ADMINISTRADOR
-        if (!user) {
-            [users] = await pool.query(
-                "SELECT admin_id as id, nombre, apellido, usuario as correo, contraseña, 'admin' as rol, 'ADMINISTRADOR' as tabla FROM ADMINISTRADOR WHERE usuario =?",
-                [correo]
-            );
-            if (users.length > 0) {
-                user = users[0];
-                console.log("✅ Usuario encontrado en ADMINISTRADOR:", user.correo, "Rol:", user.rol);
-            }
-        }
-
-        // 4. Si no está, buscar en ALUMNO
-        if (!user) {
-            [users] = await pool.query(
-                "SELECT alumno_id as id, nombre, apellido, correo, contraseña, 'alumno' as rol, 'ALUMNO' as tabla FROM ALUMNO WHERE correo =?",
-                [correo]
-            );
-            if (users.length > 0) {
-                user = users[0];
-                console.log("✅ Usuario encontrado en ALUMNO:", user.correo, "Rol:", user.rol);
-            }
-        }
-
-        if (!user || user.rol === 'admin' || (rol && user.rol !== rol)) {
+        if (!user || (rol && user.rol !== rol)) {
             console.log("❌ Usuario no encontrado en ninguna tabla:", correo);
             return res.status(401).json({ error: "Credenciales inválidas" });
         }
