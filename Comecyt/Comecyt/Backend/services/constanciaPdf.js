@@ -92,6 +92,6 @@ export function crearConstancia({ alumno, modulo, fecha, folio, qr, url }) {
     doc.fontSize(8).text('Verificar constancia', width - 151, 544, { width: 128, align: 'center', link: url });
   }
   doc.font("Helvetica").fontSize(12).fillColor(tinta).text(fechaTexto, 80, 510);
-  doc.fontSize(8).text(folio, 80, 545, { width: 220, link: url });
+  doc.fontSize(7).text(folio, 80, 543, { width: 244, link: url });
   return doc;
 }
