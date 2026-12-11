@@ -57,7 +57,8 @@ export function crearConstancia({ alumno, modulo, fecha, folio, qr, url }) {
   const fechaTexto = new Intl.DateTimeFormat("es-MX", {
     dateStyle: "long", timeZone: "America/Mexico_City"
   }).format(fecha);
-  const firma = process.env.AGORA_FIRMA_PNG?.trim();
+  const firmaCodificada = process.env.AGORA_FIRMA_PNG_BASE64?.trim();
+  const firma = process.env.AGORA_FIRMA_PNG?.trim() || (firmaCodificada ? Buffer.from(firmaCodificada, "base64") : null);
   const firmante = process.env.AGORA_FIRMA_NOMBRE?.trim() || firmantePredeterminado;
   doc.moveTo(80, 462).lineTo(width - 80, 462).strokeColor("#B8CDBE").stroke();
   doc.font("Helvetica-Bold").fontSize(10).fillColor(verde).text("FECHA DE EMISIÓN", 80, 493);
