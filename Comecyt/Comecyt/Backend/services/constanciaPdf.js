@@ -4,7 +4,7 @@ import { fileURLToPath } from "node:url";
 
 const logoTecnm = fileURLToPath(new URL("../assets/logo-tecnm-transparente.png", import.meta.url));
 const logoTessfp = fileURLToPath(new URL("../assets/logo-tessfp-transparente.png", import.meta.url));
-export const VERSION_CONSTANCIA = "v5";
+export const VERSION_CONSTANCIA = "v6";
 
 const escaneoLocal = fileURLToPath(new URL("../.env.firma.jpg", import.meta.url));
 const firmantePredeterminado = "Dr. Jesús Alberto García Rojas";
@@ -57,13 +57,16 @@ export function crearConstancia({ alumno, modulo, fecha, folio, qr, url }) {
   const fechaTexto = new Intl.DateTimeFormat("es-MX", {
     dateStyle: "long", timeZone: "America/Mexico_City"
   }).format(fecha);
-  const firmaCodificada = process.env.AGORA_FIRMA_PNG_BASE64?.trim();
-  const firma = process.env.AGORA_FIRMA_PNG?.trim() || (firmaCodificada ? Buffer.from(firmaCodificada, "base64") : null);
+  const firmaCodificada = process.env.AGORA_FIRMA_IMAGEN_BASE64?.trim();
+  const firmaPngAnterior = process.env.AGORA_FIRMA_PNG_BASE64?.trim();
+  const firma = firmaCodificada
+    ? Buffer.from(firmaCodificada, "base64")
+    : process.env.AGORA_FIRMA_PNG?.trim() || (firmaPngAnterior ? Buffer.from(firmaPngAnterior, "base64") : null);
   const firmante = process.env.AGORA_FIRMA_NOMBRE?.trim() || firmantePredeterminado;
   doc.moveTo(80, 462).lineTo(width - 80, 462).strokeColor("#B8CDBE").stroke();
   doc.font("Helvetica-Bold").fontSize(10).fillColor(verde).text("FECHA DE EMISIÓN", 80, 493);
   if (firma) {
-    doc.image(firma, width / 2 - 89, 467, { fit: [178, 46], align: "center", valign: "center" });
+    doc.image(firma, width / 2 - 78, 465, { fit: [156, 50], align: "center", valign: "center" });
   } else if (existsSync(escaneoLocal)) {
     // Encuadre del trazo en la foto original (1000 × 1270 px).
     const recorte = { x: 382, y: 720, ancho: 470, alto: 220 };

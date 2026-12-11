@@ -25,4 +25,6 @@ GitHub Actions ejecuta esa comprobación al actualizar main, cada 30 minutos y c
 
 El usuario administrativo es `agora`. El backend exige `ADMIN_PASSWORD_HASH` en producción y obtiene de ese valor la versión de las sesiones administrativas. Para cambiar la contraseña, guarda su nuevo hash bcrypt en las variables del backend de Railway y aplica el despliegue. Las sesiones administrativas anteriores caducan con el cambio. Comprueba el acceso desde el frontend público y abre el panel de administración después del despliegue.
 
+Para actualizar la firma, guarda el JPEG o PNG autorizado en base64 en la variable privada `AGORA_FIRMA_IMAGEN_BASE64` del backend de Railway. Esta variable tiene prioridad sobre las fuentes de firma anteriores. El cambio se aplica a nuevas emisiones y conserva el PDF y el QR de las constancias vigentes ya descargables.
+
 En el servicio del backend, comprueba que Railway tenga aplicada la sonda HTTP /health, además de su declaración en railway.toml. La sonda consulta el catálogo de MariaDB por la red privada. Conserva el puerto de MariaDB dentro de esa red. Si el plan no permite copias de volumen, prepara respaldos lógicos y una restauración de prueba en otra base antes de incorporar información real. El monitor de GitHub revisa las URL públicas y puede retrasarse por la cola de ejecución.

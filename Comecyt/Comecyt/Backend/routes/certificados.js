@@ -90,7 +90,7 @@ router.post("/generar", verifyToken, verifyAlumno, alumnoActual, async (req, res
       ? 'La constancia está registrada, pero su archivo o historial requiere revisión del docente. No se han alterado tus registros.'
       : 'Completa las lecciones y aprueba la evaluación para obtener la constancia.' });
     // Los folios emitidos con la plantilla anterior conservan su PDF y su QR.
-    if (elegible && (!archivoAgora.test(archivo) || !["v3", "v4", VERSION_CONSTANCIA].some(
+    if (elegible && (!archivoAgora.test(archivo) || !["v3", "v4", "v5", VERSION_CONSTANCIA].some(
       version => archivo.startsWith(`Constancia_AGORA_M${moduloId}_${version}_`)
     ))) pdf = null;
 
