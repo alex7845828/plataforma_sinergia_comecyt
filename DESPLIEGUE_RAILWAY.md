@@ -12,3 +12,11 @@ El piloto debe funcionar con datos sintéticos antes de importar cuentas y avanc
 - [Construcción con Dockerfile](https://docs.railway.com/builds/dockerfiles)
 - [Base de datos MySQL](https://docs.railway.com/databases/mysql)
 - [Volúmenes](https://docs.railway.com/volumes/reference)
+
+Tras actualizar Railway o Vercel, desde la raíz del repositorio ejecuta:
+
+```sh
+node Comecyt/Comecyt/Backend/scripts/verificarIntegracion.mjs https://tu-frontend.vercel.app https://tu-api.up.railway.app
+```
+
+La comprobación es de solo lectura y valida la URL compilada, la conexión con MySQL, CORS, la protección de sesión y el catálogo publicado. En producción enumera en `CORS_ORIGINS` todos los orígenes de frontend autorizados.

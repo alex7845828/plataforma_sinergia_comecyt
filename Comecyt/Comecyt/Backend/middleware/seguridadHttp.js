@@ -1,7 +1,7 @@
 import {createHmac,timingSafeEqual} from 'node:crypto';
 export function origenPermitido(origin){
  if(!origin)return true;
- const permitidos=new Set(['https://comecyt.vercel.app','https://comecyt-wb2i.vercel.app',...(process.env.CORS_ORIGINS||'').split(',').map(x=>x.trim()).filter(Boolean)]);
+ const permitidos=new Set((process.env.CORS_ORIGINS||'').split(',').map(x=>x.trim()).filter(Boolean));
  if(permitidos.has(origin))return true;
  try{const url=new URL(origin);return process.env.NODE_ENV!=='production'&&['localhost','127.0.0.1','[::1]'].includes(url.hostname)&&['http:','https:'].includes(url.protocol);}catch{return false;}
 }
