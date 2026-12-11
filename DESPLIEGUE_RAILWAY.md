@@ -20,3 +20,5 @@ node Comecyt/Comecyt/Backend/scripts/verificarIntegracion.mjs https://tu-fronten
 ```
 
 La comprobación es de solo lectura y valida la URL compilada, la conexión con MySQL, CORS, la protección de sesión y el catálogo publicado. En producción enumera en `CORS_ORIGINS` todos los orígenes de frontend autorizados.
+
+GitHub Actions ejecuta esa comprobación al actualizar main y también permite lanzarla manualmente. Comprueba la versión que responde en las URL públicas en ese momento. En Railway, confirma además que el último despliegue corresponde al commit esperado. La ruta /health exige que MySQL tenga el catálogo inicial con módulos y contenidos. Los reintentos del arranque se limitan a errores transitorios.

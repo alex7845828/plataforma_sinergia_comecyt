@@ -1,0 +1,32 @@
+name: Integración pública de ÁGORA
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  verificar:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Comprobar Vercel, Railway y el catálogo
+        shell: bash
+        env:
+          FRONTEND_URL: https://agora-revision-diseno.vercel.app
+          BACKEND_URL: https://plataformasinergiacomecyt-production.up.railway.app
+        run: |
+          for intento in 1 2 3 4 5 6; do
+            if node Comecyt/Comecyt/Backend/scripts/verificarIntegracion.mjs "$FRONTEND_URL" "$BACKEND_URL"; then
+              exit 0
+            fi
+            if [ "$intento" -lt 6 ]; then sleep 15; fi
+          done
+          exit 1

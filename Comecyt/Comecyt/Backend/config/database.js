@@ -11,17 +11,6 @@ export const pool = mysql.createPool({
   database: process.env.DB_NAME || process.env.MYSQLDATABASE || 'bd_comecyt',
   waitForConnections: true,
   connectionLimit: 10,
+  connectTimeout: 5000,
   queueLimit: 50
 });
-
-// Probar conexión
-(async () => {
-  try {
-    const conn = await pool.getConnection();
-    console.log("✅ Conectado exitosamente a la Base de Datos local");
-    conn.release();
-  } catch (err) {
-    console.error("❌ Error conectando a MySQL local");
-    console.error(err);
-  }
-})();

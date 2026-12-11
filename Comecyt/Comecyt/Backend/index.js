@@ -5,6 +5,7 @@ import revisionesLeccion from './routes/revisionesLeccion.js';
 import sistemaRoutes from './routes/sistema.js';
 import gestionRoutes from './routes/gestionAcademica.js';
 import { prepararPlataforma } from './services/prepararPlataforma.js';
+import { baseLista, prepararConReintentos } from './services/disponibilidadDb.js';
 import tutorRoutes from './routes/tutor.js';
 import { verifyToken, verifyAdmin, verifyAlumno } from './middleware/auth.js';
 import { alumnoActual } from './middleware/alumnoActual.js';
@@ -243,8 +244,8 @@ app.get("/", (req, res) => {
 app.get('/health', async (_req, res) => {
   res.set('Cache-Control', 'no-store');
   try {
-    await pool.query({ sql: 'SELECT 1', timeout: 2000 });
-    return res.json({ status: 'OK' });
+    if (await baseLista(pool)) return res.json({ status: 'OK' });
+    return res.status(503).json({ status: 'NO_DISPONIBLE' });
   } catch {
     return res.status(503).json({ status: 'NO_DISPONIBLE' });
   }
@@ -456,7 +457,7 @@ app.use((err, req, res, next) => {
 const PORT = process.env.PORT || 4000;
 
 // Completar migraciones idempotentes antes de aceptar peticiones.
-await prepararPlataforma(pool);
+await prepararConReintentos(() => prepararPlataforma(pool));
 
 // 🚀 Iniciar servidor con manejo de errores
 const server = app.listen(PORT, process.env.AGORA_HOST || undefined, () => {
@@ -479,10 +480,18 @@ server.on('error', (err) => {
   process.exit(1);
 });
 
-process.on('SIGTERM', () => {
-  console.log('👋 Cerrando servidor...');
-  server.close(() => {
-    console.log('✅ Servidor cerrado');
-    process.exit(0);
+function cerrarServidor() {
+  console.info('Cerrando la API y sus conexiones a MySQL.');
+  const limite = setTimeout(() => process.exit(1), 10000).unref();
+  server.close(async error => {
+    try {
+      await pool.end();
+      clearTimeout(limite);
+      process.exit(error ? 1 : 0);
+    } catch {
+      process.exit(1);
+    }
   });
-});
+}
+process.once('SIGTERM', cerrarServidor);
+process.once('SIGINT', cerrarServidor);

@@ -5,7 +5,11 @@ import {prepararTutor} from './prepararTutor.js';
 import { prepararSistema } from './prepararSistema.js';
 export async function prepararPlataforma(pool){
  const db=await pool.getConnection();
- try {const [[r]]=await db.query("SELECT GET_LOCK('agora_preparacion',30) AS adquirido");if(r.adquirido!==1)throw Error('Otra actualización está en curso.');
+ let bloqueoAdquirido = false;
+ try {
+ const [[r]]=await db.query("SELECT GET_LOCK('agora_preparacion',30) AS adquirido");
+ if(r.adquirido!==1) throw Object.assign(new Error('No se pudo adquirir el bloqueo de actualización.'), {code:'AGORA_MIGRACION_OCUPADA'});
+ bloqueoAdquirido = true;
  await db.query("CREATE TABLE IF NOT EXISTS esquema_migraciones (version VARCHAR(100) PRIMARY KEY, aplicada_en TIMESTAMP DEFAULT CURRENT_TIMESTAMP)");
  await db.query("CREATE TABLE IF NOT EXISTS recorrido_alumno (alumno_id INT PRIMARY KEY, objetivo VARCHAR(20), correo_aprobado BOOLEAN NOT NULL DEFAULT FALSE, proyecto VARCHAR(2000), FOREIGN KEY (alumno_id) REFERENCES ALUMNO(alumno_id) ON DELETE CASCADE)");
  await db.query("CREATE TABLE IF NOT EXISTS ejercicios_alumno (alumno_id INT NOT NULL, ejercicio VARCHAR(30) NOT NULL, aprobado BOOLEAN NOT NULL, PRIMARY KEY(alumno_id, ejercicio), FOREIGN KEY(alumno_id) REFERENCES ALUMNO(alumno_id) ON DELETE CASCADE)");
@@ -24,5 +28,17 @@ export async function prepararPlataforma(pool){
   await db.query("INSERT IGNORE INTO esquema_migraciones (version) VALUES (?)", [preparar.name]);
  }
  await db.query("INSERT IGNORE INTO esquema_migraciones (version) VALUES (?)", ["recorrido_alumno_v1"]);
- }finally{await db.query("SELECT RELEASE_LOCK('agora_preparacion')");db.release();}
+ } finally {
+   if (!bloqueoAdquirido) {
+     db.release();
+   } else {
+     try {
+       await db.query("SELECT RELEASE_LOCK('agora_preparacion')");
+       db.release();
+     } catch {
+       // Cerrar la sesión impide devolver al pool una conexión que aún tenga el bloqueo.
+       db.destroy();
+     }
+   }
+ }
 }
