@@ -48,7 +48,10 @@ export default function Acceso() {
         return;
       }
       const destino = perfiles.find(item => item.id === resultado.role)?.destino ?? "/inicio";
-      navigate(destino, { replace: true });
+      const retorno = state?.desde;
+      const ruta = typeof retorno === 'string' && /^\/(?!\/)/.test(retorno) &&
+        !retorno.includes('\\') ? retorno : destino;
+      navigate(ruta, { replace: true });
     } catch {
       setError("No pudimos conectar con ÁGORA. Intenta de nuevo.");
     } finally {
@@ -57,7 +60,7 @@ export default function Acceso() {
   }
 
   return (
-    <MarcoAcceso tituloId="titulo-acceso">
+    <MarcoAcceso tituloId="titulo-acceso" rotarEscenas>
       <h2 id="titulo-acceso" ref={encabezado} tabIndex={-1}>Ingresa a ÁGORA</h2>
       <p className="acceso-agora__indicacion">Escribe tus datos. Te llevaremos directamente a tu espacio.</p>
       {new URLSearchParams(search).get('sesion')==='vencida' && <p className="acceso-agora__alerta" role="status">Tu sesión terminó. Ingresa nuevamente para continuar; tu avance guardado se conserva.</p>}

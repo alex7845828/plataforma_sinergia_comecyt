@@ -5,7 +5,7 @@ import { ArrowRight, CircleAlert } from "lucide-react";
 import CampoClave from "../Components/common/CampoClave";
 import MarcoAcceso from "../Components/common/MarcoAcceso";
 
-const API_URL = import.meta.env.VITE_API_URL || "";
+import api from '../context/api';
 
 export default function Registro() {
   const [searchParams] = useSearchParams();
@@ -47,19 +47,10 @@ export default function Registro() {
     setError("");
     setCargando(true);
     try {
-      const respuesta = await fetch(`${API_URL}/api/auth/registrar`, {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ nombre, apellido, correo, contraseña, telefono, rol })
-      });
-      if (!respuesta.ok) {
-        const datos = await respuesta.json().catch(() => null);
-        setError(datos?.message || "No pudimos crear tu cuenta. Intenta de nuevo.");
-        return;
-      }
+      await api.post('/api/auth/registrar', { nombre, apellido, correo, contraseña, telefono, rol });
       navigate("/login", { replace: true, state: { registro: rol } });
-    } catch {
-      setError("No pudimos conectar con ÁGORA. Intenta de nuevo.");
+    } catch (error) {
+      setError(error.response?.data?.message || "No pudimos crear tu cuenta. Intenta de nuevo.");
     } finally {
       setCargando(false);
     }

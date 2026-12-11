@@ -1,136 +1,139 @@
-import { AuthContext } from "./auth";
-import api from "./api";
-import { limpiarSesion } from "./limpiarSesion";
-import { useState, useEffect } from 'react';
-import axios from 'axios';
+import { AuthContext } from './auth';
+import api, { API_URL } from './api';
+import { limpiarSesion } from './limpiarSesion';
+import { useCallback, useEffect, useState } from 'react';
 
-const API_URL = import.meta.env.VITE_API_URL || "";
-
-export const AuthProvider = ({ children }) => {
-    const [user, setUser] = useState(null);
-    const [role, setRole] = useState(null);
-    const [token, setToken] = useState(null);
-    const [loading, setLoading] = useState(true);
-
-useEffect(() => {
-        let activo=true;
-        const control=new AbortController();
-        async function restaurar(){
-            const guardado=localStorage.getItem('token');
-            if(!guardado){setLoading(false);return;}
-            try{
-                const {data}=await api.get('/api/auth/sesion',{signal:control.signal});
-                if(!activo)return;
-                localStorage.setItem('user',JSON.stringify(data.user));
-                localStorage.setItem('role',data.role);localStorage.setItem('rol',data.role);localStorage.setItem('correo',data.user.correo);
-                setToken(guardado);setRole(data.role);setUser(data.user);
-                axios.defaults.headers.common.Authorization=`Bearer ${guardado}`;
-            }catch{
-                if(!activo)return;
-                // Repaso descargado usa solo recursos locales; la API sigue verificando cada token.
-                if(!navigator.onLine&&window.location.pathname==='/repaso'){
-                    try{
-                        const payload=JSON.parse(decodeURIComponent(escape(atob(guardado.split('.')[1].replace(/-/g,'+').replace(/_/g,'/')))));
-                        const cache=JSON.parse(localStorage.getItem('user'));
-                        if(payload.rol==='alumno'&&payload.exp*1000>Date.now()&&cache?.id===payload.id){setToken(guardado);setRole('alumno');setUser(cache);return;}
-                    }catch{/* Una sesión local dañada requiere iniciar sesión. */}
-                }
-                limpiarSesion();delete axios.defaults.headers.common.Authorization;
-                setToken(null);setRole(null);setUser(null);
-            }finally{if(activo)setLoading(false);}
+function leerSesionSinConexion(token) {
+    if (navigator.onLine || window.location.pathname !== '/repaso') return null;
+    try {
+        const segmento = token.split('.')[1].replace(/-/g, '+').replace(/_/g, '/');
+        const bytes = Uint8Array.from(atob(segmento), letra => letra.charCodeAt(0));
+        const datos = JSON.parse(new TextDecoder().decode(bytes));
+        const usuario = JSON.parse(localStorage.getItem('user'));
+        if (datos.rol === 'alumno' && datos.exp * 1000 > Date.now() &&
+            usuario?.id === datos.id && usuario?.correo === datos.correo) {
+            return { user: usuario, role: 'alumno', token };
         }
-        void restaurar();
-        const cambio=evento=>{if(evento.key==='token')window.location.reload();};
-        window.addEventListener('storage',cambio);
-        return()=>{activo=false;control.abort();window.removeEventListener('storage',cambio);};
+    } catch {
+        return null;
+    }
+    return null;
+}
+
+function guardarIdentidad({ user, role, token }) {
+    localStorage.setItem('user', JSON.stringify(user));
+    localStorage.setItem('role', role);
+    localStorage.setItem('rol', role);
+    localStorage.setItem('correo', user.correo);
+    localStorage.setItem('token', token);
+}
+
+function leerIdentidad(data, token) {
+    if (typeof token !== 'string' || !token ||
+        !['alumno', 'docente', 'admin'].includes(data?.role) ||
+        !Number.isInteger(data.user?.id) || typeof data.user?.correo !== 'string') {
+        throw new Error('Identidad no válida');
+    }
+    return { user: data.user, role: data.role, token };
+}
+
+export function AuthProvider({ children }) {
+    const [sesion, setSesion] = useState(null);
+    const [loading, setLoading] = useState(true);
+    const [errorSesion, setErrorSesion] = useState(false);
+    const [revision, setRevision] = useState(0);
+
+    const reintentarSesion = useCallback(() => {
+        setLoading(true);
+        setErrorSesion(false);
+        setRevision(actual => actual + 1);
     }, []);
 
-    const login = async (correo, contraseña, rol) => {
-        try {
-
-            const response = await axios.post(`${API_URL}/api/auth/login`, {
-                correo,
-                contraseña,
-                rol
-            });
-
-            const { token, user, role } = response.data;
-
-
-            localStorage.setItem("token", token);
-            localStorage.setItem("role", role || user.rol);
-            localStorage.setItem("rol", role || user.rol);
-            localStorage.setItem("correo", user.correo);
-            localStorage.setItem("user", JSON.stringify(user));
-
-            setToken(token);
-            setRole(role || user.rol);
-            setUser(user);
-
-            axios.defaults.headers.common['Authorization'] = `Bearer ${token}`;
-
-
-            return {
-                success: true,
-                role: role || user.rol,
-                user: user
-            };
-
-        } catch (error) {
-            console.error('❌ [LOGIN] Error:', error.response?.data || error.message);
-            return {
-                success: false,
-                error: error.response?.data?.error || 'Error al iniciar sesión'
-            };
-        }
-    };
-
-    const actualizarUsuario = cambios => {
-        if (!user) return;
-        const actualizado = { ...user, ...cambios };
-        localStorage.setItem("user", JSON.stringify(actualizado));
-        setUser(actualizado);
-    };
-
-    const logout = () => {
-        console.log('👋 [LOGOUT] Cerrando sesión');
+    const logout = useCallback(() => {
         limpiarSesion();
-        delete axios.defaults.headers.common['Authorization'];
-        setToken(null);
-        setRole(null);
-        setUser(null);
-    };
+        setSesion(null);
+        setErrorSesion(false);
+        setLoading(false);
+    }, []);
 
-    const register = async (userData) => {
+    useEffect(() => {
+        const control = new AbortController();
+        async function restaurar() {
+            const guardado = localStorage.getItem('token');
+            try {
+                if (!guardado) {
+                    setSesion(null);
+                    return;
+                }
+                const local = leerSesionSinConexion(guardado);
+                if (local) {
+                    setSesion(local);
+                    return;
+                }
+                const { data } = await api.get('/api/auth/sesion', { signal: control.signal, timeout: 8000 });
+                if (control.signal.aborted || localStorage.getItem('token') !== guardado) return;
+                const identidad = leerIdentidad(data, guardado);
+                guardarIdentidad(identidad);
+                setSesion(identidad);
+            } catch (error) {
+                if (control.signal.aborted || localStorage.getItem('token') !== guardado) return;
+                const estado = error.response?.status;
+                if (estado === 401 || estado === 403) logout();
+                else setErrorSesion(true);
+            } finally {
+                if (!control.signal.aborted) setLoading(false);
+            }
+        }
+        void restaurar();
+        const cambio = evento => {
+            if (evento.key === 'token' || evento.key === null) reintentarSesion();
+        };
+        window.addEventListener('storage', cambio);
+        return () => {
+            control.abort();
+            window.removeEventListener('storage', cambio);
+        };
+    }, [revision, logout, reintentarSesion]);
+
+    async function login(correo, contraseña, rol) {
         try {
-            const response = await axios.post(`${API_URL}/api/auth/registrar`, userData);
-            return { success: true, data: response.data };
+            const { data } = await api.post('/api/auth/login', { correo, contraseña, rol });
+            const identidad = leerIdentidad(data, data.token);
+            guardarIdentidad(identidad);
+            setSesion(identidad);
+            setErrorSesion(false);
+            return { success: true, role: identidad.role, user: identidad.user };
         } catch (error) {
-            console.error('❌ [REGISTER] Error:', error);
             return {
                 success: false,
-                error: error.response?.data?.message || 'Error al registrar'
+                error: error.response?.data?.error || 'No pudimos conectar con ÁGORA. Intenta de nuevo.'
             };
         }
-    };
+    }
 
-    const value = {
-        user,
-        role,
-        token,
-        loading,
-        login,
-        logout,
-        actualizarUsuario,
-        register,
-        isAuthenticated: !!token,
-        API_URL,
-        api // ✅ NUEVO: Exporta la instancia de axios configurada
-    };
+    function actualizarUsuario(cambios) {
+        if (!sesion) return;
+        const actual = { ...sesion, user: { ...sesion.user, ...cambios } };
+        guardarIdentidad(actual);
+        setSesion(actual);
+    }
+
+    async function register(userData) {
+        try {
+            const { data } = await api.post('/api/auth/registrar', userData);
+            return { success: true, data };
+        } catch (error) {
+            return { success: false, error: error.response?.data?.message || 'No pudimos crear tu cuenta. Intenta de nuevo.' };
+        }
+    }
 
     return (
-        <AuthContext.Provider value={value}>
+        <AuthContext.Provider value={{
+            user: sesion?.user ?? null, role: sesion?.role ?? null, token: sesion?.token ?? null,
+            loading, errorSesion, reintentarSesion, login, logout, actualizarUsuario, register,
+            isAuthenticated: Boolean(sesion?.token), API_URL, api
+        }}>
             {children}
         </AuthContext.Provider>
     );
-};
+}

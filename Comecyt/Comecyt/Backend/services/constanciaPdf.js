@@ -1,9 +1,13 @@
 import PDFDocument from "pdfkit";
+import { existsSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 
 const logoTecnm = fileURLToPath(new URL("../assets/logo-tecnm-transparente.png", import.meta.url));
 const logoTessfp = fileURLToPath(new URL("../assets/logo-tessfp-transparente.png", import.meta.url));
-export const VERSION_CONSTANCIA = "v3";
+export const VERSION_CONSTANCIA = "v5";
+
+const escaneoLocal = fileURLToPath(new URL("../.env.firma.jpg", import.meta.url));
+const firmantePredeterminado = "Dr. Jesús Alberto García Rojas";
 
 const verde = "#143D32";
 const verdeClaro = "#D8EDB4";
@@ -53,18 +57,37 @@ export function crearConstancia({ alumno, modulo, fecha, folio, qr, url }) {
   const fechaTexto = new Intl.DateTimeFormat("es-MX", {
     dateStyle: "long", timeZone: "America/Mexico_City"
   }).format(fecha);
-  doc.moveTo(80, 492).lineTo(width - 160, 492).strokeColor("#B8CDBE").stroke();
-  doc.font("Helvetica-Bold").fontSize(10).fillColor(verde).text("FECHA DE EMISIÓN", 80, 507);
-  if (process.env.AGORA_FIRMA_PNG && process.env.AGORA_FIRMA_NOMBRE) {
-    doc.image(process.env.AGORA_FIRMA_PNG, width / 2 - 64, 496, { fit: [128, 27], align: 'center' });
-    doc.fontSize(9).text(process.env.AGORA_FIRMA_NOMBRE, width / 2 - 115, 525, { width: 230, height: 20, ellipsis: true, align: 'center' });
+  const firma = process.env.AGORA_FIRMA_PNG?.trim();
+  const firmante = process.env.AGORA_FIRMA_NOMBRE?.trim() || firmantePredeterminado;
+  doc.moveTo(80, 462).lineTo(width - 80, 462).strokeColor("#B8CDBE").stroke();
+  doc.font("Helvetica-Bold").fontSize(10).fillColor(verde).text("FECHA DE EMISIÓN", 80, 493);
+  if (firma) {
+    doc.image(firma, width / 2 - 89, 467, { fit: [178, 46], align: "center", valign: "center" });
+  } else if (existsSync(escaneoLocal)) {
+    // Encuadre del trazo en la foto original (1000 × 1270 px).
+    const recorte = { x: 382, y: 720, ancho: 470, alto: 220 };
+    const escala = 46 / recorte.alto;
+    const x = (width - recorte.ancho * escala) / 2;
+    const y = 467;
+    doc.save();
+    doc.rect(x, y, recorte.ancho * escala, 46).clip();
+    doc.image(escaneoLocal, x - recorte.x * escala, y - recorte.y * escala, { width: 1000 * escala });
+    doc.restore();
+  } else {
+    doc.font("Helvetica").fontSize(9).fillColor(tinta)
+      .text("Firma institucional pendiente", width / 2 - 115, 496, { width: 230, align: "center" });
   }
+  doc.moveTo(width / 2 - 99, 518).lineTo(width / 2 + 99, 518).strokeColor("#B8CDBE").stroke();
+  doc.font("Helvetica-Bold").fontSize(11).fillColor(verde)
+    .text(firmante, width / 2 - 135, 526, { width: 270, height: 20, ellipsis: true, align: "center" });
+  doc.font("Helvetica").fontSize(9).fillColor(tinta)
+    .text("Responsable académico de ÁGORA", width / 2 - 135, 544, { width: 270, align: "center" });
   if (qr) {
-    doc.image(qr, width - 124, 456, { width: 73, height: 73 });
-    doc.link(width - 124, 456, 73, 73, url);
-    doc.fontSize(8).text('Verificar constancia', width - 151, 532, { width: 128, align: 'center', link: url });
+    doc.image(qr, width - 124, 467, { width: 73, height: 73 });
+    doc.link(width - 124, 467, 73, 73, url);
+    doc.fontSize(8).text('Verificar constancia', width - 151, 544, { width: 128, align: 'center', link: url });
   }
-  doc.font("Helvetica").fontSize(12).fillColor(tinta).text(fechaTexto, 80, 525);
-  doc.fontSize(8).text(folio, 80, 545, { width: width - 160, link: url });
+  doc.font("Helvetica").fontSize(12).fillColor(tinta).text(fechaTexto, 80, 510);
+  doc.fontSize(8).text(folio, 80, 545, { width: 220, link: url });
   return doc;
 }

@@ -10,7 +10,7 @@ export default function RecuperarAcceso(){
   e.preventDefault();if(ocupado)return;const forma=e.currentTarget;const datos=Object.fromEntries(new FormData(forma));setError('');informar('');
   if(modo){datos.codigo=datos.codigo.trim();if(datos.contraseña!==datos.confirmacion){setError('Las contraseñas no coinciden. Revisa ambos campos.');return;}if(new TextEncoder().encode(datos.contraseña).length>72){setError('La contraseña es demasiado larga. Usa hasta 72 bytes; las letras con acento y símbolos pueden ocupar más de uno.');return;}delete datos.confirmacion;}
   bloquear(true);
-  try{const {data}=await api.post('/api/auth/'+(modo?'restablecer':'recuperacion'),datos);informar(data.mensaje);if(modo){forma.reset();setListo(true);}}
+  try{const {data}=await api.post('/api/auth/'+(modo?'restablecer':'recuperacion'),datos);if(typeof data?.mensaje!=='string')throw new Error('Respuesta inválida');informar(data.mensaje);if(modo){forma.reset();setListo(true);}}
   catch(err){setError(err.response?.data?.error||'No pudimos conectar. Tus datos siguen aquí; vuelve a intentarlo.');}finally{bloquear(false);}
  }
  return <MarcoAcceso tituloId="titulo-recuperar"><h2 id="titulo-recuperar">{listo?'Tu contraseña está actualizada':'Recupera tu acceso'}</h2><p className="acceso-agora__indicacion">{modo?'Usa el código temporal que te entregó el responsable de la plataforma.':'Escribe el correo con el que te registraste. Identificaremos tu cuenta automáticamente.'}</p>

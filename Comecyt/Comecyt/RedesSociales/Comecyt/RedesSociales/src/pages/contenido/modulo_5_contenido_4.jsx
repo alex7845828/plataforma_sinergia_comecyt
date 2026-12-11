@@ -236,7 +236,7 @@ const Modulo5Contenido4 = () => {
                     {!showResult && (
                         <div className="space-y-6">
                             {questions.map((q, qIdx) => (
-                                <div key={q.id} className="bg-slate-800/50 p-6 rounded-xl border border-cyan-500/30">
+                                <div key={q.id} className="reto-pregunta bg-slate-800/50 p-6 rounded-xl border border-cyan-500/30">
                                     <p className="text-white text-lg font-semibold mb-4 leading-relaxed">
                                         <span className="text-cyan-400">{qIdx + 1}.</span> {q.question}
                                     </p>
@@ -247,6 +247,7 @@ const Modulo5Contenido4 = () => {
                                                 <button
                                                     key={oIdx}
                                                     onClick={() => handleAnswer(qIdx, oIdx)}
+                                                aria-pressed={answers[qIdx] === oIdx}
                                                     disabled={juegoBloqueado}
                                                     className={`option-btn ${isSelected ? 'selected' : ''}`}
                                                 >

@@ -9,8 +9,13 @@ export default function ComplementoLeccion({ modulo, numero }) {
   useEffect(() => {
     const control = new AbortController();
     informar(false);
+    mostrar(null);
     api.get('/api/revisiones-leccion/publicada/' + modulo + '/' + numero, { signal: control.signal })
-      .then(({ data }) => mostrar(data)).catch(() => { if (!control.signal.aborted) informar(true); });
+      .then(({ data }) => {
+        if (control.signal.aborted) return;
+        if (data !== null && (typeof data?.texto !== 'string' || !data.texto.trim() || !data.revision_id)) throw new Error('Complemento no válido');
+        mostrar(data);
+      }).catch(() => { if (!control.signal.aborted) informar(true); });
     return () => control.abort();
   }, [api, modulo, numero, recarga]);
   if (error) return <p role="status">No se pudo consultar la actualización de esta lección. <button onClick={() => actualizar(n => n + 1)}>Reintentar</button></p>;

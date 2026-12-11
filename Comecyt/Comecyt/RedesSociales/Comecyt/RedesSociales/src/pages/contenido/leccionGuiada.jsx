@@ -16,7 +16,7 @@ import "../../Css/LeccionesGuiadas.css";
 
 const leccionesPorModulo = { 6: leccionesCobrosDigitales, 7: leccionesSeguridadDigital, ...leccionesNuevas };
 
-export default function LeccionGuiada({ moduloId, numContenido, numeroModulo, tituloModulo, onComplete }) {
+export default function LeccionGuiada({ moduloId, numContenido, numeroModulo, tituloModulo, onComplete, completada = false, vistaPrevia = false }) {
   const lecciones = leccionesPorModulo[moduloId];
   const { titulo, intro, bloques, ejemplo, video, recursos, caso } = lecciones[numContenido - 1];
   const practica = practicasGuiadas[moduloId][numContenido - 1];
@@ -26,12 +26,19 @@ export default function LeccionGuiada({ moduloId, numContenido, numeroModulo, ti
   const [revisada, setRevisada] = useState(false);
   const [guardando, setGuardando] = useState(false);
   const [guardada, setGuardada] = useState(false);
+  const [errorGuardado, setErrorGuardado] = useState('');
   const acierto = revisada && respuesta === caso.correcta;
 
   async function guardar() {
+    if (guardando || guardada || completada) return;
     setGuardando(true);
+    setErrorGuardado('');
     try {
-      setGuardada(await onComplete());
+      const confirmado = await onComplete();
+      setGuardada(confirmado === true);
+      if (!confirmado) setErrorGuardado('No se confirmó el guardado. Tu respuesta se conserva; vuelve a intentarlo.');
+    } catch {
+      setErrorGuardado('No se confirmó el guardado. Tu respuesta se conserva; vuelve a intentarlo.');
     } finally {
       setGuardando(false);
     }
@@ -99,6 +106,8 @@ export default function LeccionGuiada({ moduloId, numContenido, numeroModulo, ti
         <section className="leccion-guiada__tarjeta">
           <h2><span className="leccion-guiada__numero">{numContenido}.{bloques.length + 3}</span>Comprueba lo aprendido</h2>
           <div className="leccion-guiada__cuerpo">
+            {completada && <p role="status">{vistaPrevia ? "Práctica terminada sin modificar el avance." : "Esta lección ya está completada en tu cuenta. Puedes volver a practicar."}</p>}
+            {errorGuardado && !completada && <p role="alert">{errorGuardado}</p>}
             <fieldset className="leccion-guiada__pregunta">
               <legend>{caso.pregunta}</legend>
               {caso.opciones.map((opcion, index) => (
@@ -115,8 +124,8 @@ export default function LeccionGuiada({ moduloId, numContenido, numeroModulo, ti
             )}
             {!acierto && <button className="leccion-guiada__boton" disabled={respuesta === null || revisada} onClick={() => setRevisada(true)}>Comprobar respuesta</button>}
             {acierto && (
-              <button className="leccion-guiada__boton" disabled={guardando || guardada} onClick={guardar}>
-                {guardada ? <><CheckCircle2 size={18} aria-hidden="true" /> Lección completada</> : guardando ? "Guardando…" : "Marcar lección como completada"}
+              <button className="leccion-guiada__boton" disabled={guardando || guardada || completada} onClick={guardar}>
+                {guardada || completada ? <><CheckCircle2 size={18} aria-hidden="true" /> {vistaPrevia ? "Práctica terminada" : "Lección completada"}</> : guardando ? "Guardando…" : "Marcar lección como completada"}
               </button>
             )}
           </div>

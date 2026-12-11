@@ -72,7 +72,20 @@ function EspacioRepaso({identidad}){
   <button type="button" className="repaso-boton" disabled={descargando} onClick={descargarRepaso}>{descargando ? "Descargando…" : "Preparar Repaso sin conexión"}</button>
   <div className="repaso-libre"><BookOpen size={17} aria-hidden="true"/><p>Práctica libre: no cambia tus calificaciones, intentos ni constancias. Tus actividades realizadas se sincronizan con tu cuenta. Los resultados de práctica no son calificaciones oficiales.</p></div>
   {aviso&&<p role="status" className="repaso-aviso">{aviso}</p>}
-  <div className="repaso-seccion"><span>{cargando?'Consultando tu práctica…':`${logros.length} actividades guardadas en tu cuenta`}</span><button className="repaso-texto" disabled={sincronizando} onClick={()=>pendientes.length?sincronizar():cargar()}>{sincronizando?'Sincronizando…':pendientes.length?`Sincronizar ${pendientes.length} resultados pendientes`:'Actualizar resultados'}</button><label>Nivel<select value={nivel} onChange={e=>setNivel(e.target.value)}><option value="guiado">Guiado · con pistas</option><option value="reto">Reto · sin pistas iniciales</option></select></label></div>
+  <div className="repaso-seccion">
+   <span>{cargando ? 'Consultando tu práctica…' :
+    logros.length === 1 ? '1 actividad guardada en tu cuenta' : logros.length + ' actividades guardadas en tu cuenta'}</span>
+   <button className="repaso-texto" disabled={sincronizando} onClick={() => pendientes.length ? sincronizar() : cargar()}>
+    {sincronizando ? 'Sincronizando…' : pendientes.length === 1 ? 'Sincronizar 1 resultado pendiente' :
+     pendientes.length ? 'Sincronizar ' + pendientes.length + ' resultados pendientes' : 'Actualizar resultados'}
+   </button>
+   <label>Nivel
+    <select value={nivel} onChange={e => setNivel(e.target.value)}>
+     <option value="guiado">Guiado · con pistas</option>
+     <option value="reto">Reto · sin pistas iniciales</option>
+    </select>
+   </label>
+  </div>
   {prioridad && <div className="repaso-libre">
     <p>Practica {MODULOS.find(item => item.id === prioridad.modulo_id)?.nombre}: acertaste {prioridad.aciertos} de {prioridad.total} en tu último intento.</p>
     {prioridad.reforzar?.length > 0 && <ul>{prioridad.reforzar.slice(0, 3).map((idea, indice) => <li key={indice}>{idea}</li>)}</ul>}

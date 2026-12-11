@@ -14,6 +14,7 @@ import dotenv from "dotenv";
 import express from "express";
 import axios from "axios";
 import { pool } from "./config/database.js";
+import { directorioAvatares, directorioCertificados } from './config/archivos.js';
 import { OpenAI } from "openai";
 import multer from 'multer';
 import path from 'path';
@@ -44,26 +45,18 @@ app.disable('x-powered-by');
 app.use(cabecerasSeguras);
 app.use(cors({origin(origin,callback){callback(null,origenPermitido(origin));}}));
 app.use(express.json({limit:'1mb',verify(req,_res,buf){if(req.path==='/webhook')req.rawBody=Buffer.from(buf);}}));
-app.use(express.urlencoded({ extended: true, limit: '10mb' }));
+app.use(express.urlencoded({ extended: true, limit: '1mb' }));
+app.use(auditoria);
 
-// Servir archivos estáticos
-app.use('/avatars', express.static('public/avatars'));
-// ✅ Carpeta pública para PDFs de certificados
-const CERTS_DIR = process.env.CERTS_DIR || path.join(process.cwd(), 'Certificados');
-if (!fs.existsSync(CERTS_DIR)) {
-  fs.mkdirSync(CERTS_DIR, { recursive: true });
+// Los archivos se conservan si AGORA_DATA_DIR está en un volumen persistente.
+for (const directorio of [directorioAvatares, directorioCertificados]) {
+  fs.mkdirSync(directorio, { recursive: true });
 }
-app.use('/certificados', express.static(CERTS_DIR));
+app.use('/avatars', express.static(directorioAvatares));
+app.use('/certificados', express.static(directorioCertificados));
 
-// ===== CONFIGURACIÓN MULTER PARA AVATARS =====
 const storage = multer.diskStorage({
-  destination: (req, file, cb) => {
-    const dir = 'public/avatars';
-    if (!fs.existsSync(dir)) {
-      fs.mkdirSync(dir, { recursive: true });
-    }
-    cb(null, dir);
-  },
+  destination: directorioAvatares,
   filename: (req, file, cb) => {
     const uniqueSuffix = Date.now() + '-' + Math.round(Math.random() * 1E9);
     cb(null, 'avatar-' + uniqueSuffix + path.extname(file.originalname));
@@ -247,12 +240,14 @@ app.get("/", (req, res) => {
 });
 
 // ✅ Ruta de health check
-app.get("/health", (req, res) => {
-  res.json({
-    status: "OK",
-    timestamp: new Date().toISOString(),
-    uptime: process.uptime()
-  });
+app.get('/health', async (_req, res) => {
+  res.set('Cache-Control', 'no-store');
+  try {
+    await pool.query({ sql: 'SELECT 1', timeout: 2000 });
+    return res.json({ status: 'OK' });
+  } catch {
+    return res.status(503).json({ status: 'NO_DISPONIBLE' });
+  }
 });
 
 // WEBHOOK DE WHATSAPP - VERIFICACIÓN GET
@@ -400,7 +395,7 @@ app.post('/api/alumno/avatar', verifyToken, verifyAlumno, alumnoActual, upload.s
     await pool.query('UPDATE ALUMNO SET avatar =? WHERE alumno_id =?', [avatarUrl, alumno_id]);
     // Borra la imagen anterior solo después de guardar su reemplazo.
     if (rows[0]?.avatar && rows[0].avatar.startsWith('/avatars/')) {
-      const oldPath = path.join('public', 'avatars', path.basename(rows[0].avatar));
+      const oldPath = path.join(directorioAvatares, path.basename(rows[0].avatar));
       fs.promises.unlink(oldPath).catch(error => { if (error.code !== 'ENOENT') console.error('No se pudo limpiar el avatar anterior:', error.code); });
     }
 
@@ -418,7 +413,6 @@ app.use("/api/auth", authRoutes);
 
 console.log('🔥 [SERVER] Montando /api/alumno...');
 app.use("/api/tutor", tutorRoutes);
-app.use(auditoria);
 app.use('/api/revisiones-leccion', revisionesLeccion);
 app.use('/api/sistema', sistemaRoutes);
 app.use('/api/gestion', gestionRoutes);
@@ -429,30 +423,6 @@ app.use("/api/docente", docenteRoutes);
 app.use("/api/admin", adminRoutes);
 // ✅ AGREGADO: Ruta de certificados
 app.use("/api/certificados", certificadosRoutes);
-
-// ===== LISTAR TODAS LAS RUTAS REGISTRADAS - VERSIÓN SEGURA =====
-function printRoutes() {
-  if (!app._router) {
-    console.log('⚠️ No hay rutas registradas aún');
-    return;
-  }
-
-  console.log('\n=== RUTAS REGISTRADAS EN EXPRESS ===');
-  const printStack = (stack, basePath = '') => {
-    stack.forEach(r => {
-      if (r.route) {
-        const methods = Object.keys(r.route.methods).join(',').toUpperCase();
-        console.log('🔍 RUTA:', methods, basePath + r.route.path);
-      } else if (r.name === 'router' && r.handle.stack) {
-        const match = r.regexp.toString().match(/^\/\^\\\/([^\\\/]*)/);
-        const newBase = match ? basePath + '/' + match[1] : basePath;
-        printStack(r.handle.stack, newBase);
-      }
-    });
-  };
-  printStack(app._router.stack);
-  console.log('=====================================\n');
-}
 
 // La distribución Windows sirve la interfaz compilada desde la misma dirección local.
 if (process.env.AGORA_STATIC_DIR) {
@@ -490,12 +460,9 @@ await prepararPlataforma(pool);
 
 // 🚀 Iniciar servidor con manejo de errores
 const server = app.listen(PORT, process.env.AGORA_HOST || undefined, () => {
-  printRoutes(); // Ahora sí existe el router
   console.log(`\n========================================`);
   console.log(`✅ Servidor corriendo en http://localhost:${PORT}`);
   console.log(`📍 Entorno: ${process.env.NODE_ENV || 'development'}`);
-  console.log(`🗄 Base de datos: ${process.env.DB_NAME || 'bd_comecyt'}`);
-  console.log(`🌐 CORS: Acepta cualquier localhost:*`);
   console.log(`📱 Webhook WhatsApp: http://localhost:${PORT}/webhook`);
   console.log(`🤖 Bot con Botones + BD + IA Libre + Panel de Dudas activado`);
   console.log(`📈 API Progreso: http://localhost:${PORT}/api/alumno/progreso`);

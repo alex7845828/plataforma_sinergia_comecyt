@@ -1,0 +1,58 @@
+/* Estilos acotados: los retos se pueden abrir directamente y en cualquier orden. */
+.retos-modulo { font-family: system-ui, -apple-system, "Segoe UI", sans-serif; line-height: 1.6; padding-inline: clamp(10px, 2vw, 24px); }
+.retos-modulo :is(.game-card, .contenido-container, .graduacion-card) { box-sizing: border-box; max-width: 100%; }
+.retos-modulo :is(.game-header, .contenido-header, .graduacion-card) { scroll-margin-top: 100px; }
+.retos-modulo .game-card { padding: clamp(12px, 3vw, 36px); }
+.retos-modulo .game-card button:not(:disabled) { cursor: pointer !important; }
+.retos-modulo .reto-pregunta { padding: clamp(14px, 2vw, 24px); margin-block: 24px; border: 1px solid #536879; border-radius: 16px; background: #182b3e; }
+.retos-modulo .reto-pregunta > p { font-size: 1rem; line-height: 1.7; margin: 0 0 18px; }
+.retos-modulo .reto-pregunta button { display: block; box-sizing: border-box; width: 100%; min-height: 48px; margin-block: 10px; padding: 14px 16px; border: 2px solid #536879; border-radius: 10px; font: inherit; text-align: left; line-height: 1.6; white-space: normal; overflow-wrap: anywhere; }
+.retos-modulo .reto-pregunta button[aria-pressed="true"] { border-color: #6ee7b7 !important; background: #145846 !important; }
+.retos-modulo :is(button, select):focus-visible { outline: 3px solid #f5c969 !important; outline-offset: 3px; }
+.retos-modulo .contenido-container { background: #142c3b; color: #f8fafc; padding: clamp(14px, 3vw, 36px); margin-block: 24px; border-radius: 20px; }
+.retos-modulo .contenido-header { background: transparent; padding: 0 0 20px; border: 0; text-align: left; }
+.retos-modulo .contenido-header h1 { color: #f8fafc; font-size: clamp(1.5rem, 4vw, 2.25rem); line-height: 1.3; }
+.retos-modulo .contenido-body { padding: 0; background: transparent; }
+.retos-modulo .pregunta-item { background: #1e3446; border: 1px solid #587282; }
+.retos-modulo .pregunta-item label { color: #fff !important; -webkit-text-fill-color: #fff; }
+.retos-modulo .pregunta-item select { box-sizing: border-box; font: inherit; max-width: 100%; }
+.retos-modulo .pregunta-item select:disabled { color: #f1f5f9; opacity: 1; }
+.retos-modulo .btn-finish-game { display: block; width: 100%; box-sizing: border-box; min-height: 48px; padding: 16px; margin-block: 20px; border: 0; border-radius: 12px; color: #fff; background: #176342; font: inherit; font-weight: 700; cursor: pointer; }
+.retos-modulo .btn-finish-game:disabled { opacity: .6; cursor: not-allowed; }
+.retos-modulo .victory-message { padding: 24px; margin-block: 24px; border-radius: 16px; color: #fff; background: #173e37; text-align: center; }
+.retos-modulo .victory-message h3 { margin-block: 12px; }
+.retos-modulo .contenido-footer { display: grid; gap: 18px; padding: 20px; background: #162d3d; border-radius: 16px; color: #fff; }
+.retos-modulo .botones-nav { display: flex; flex-wrap: wrap; gap: 12px; }
+.retos-modulo :is(.btn-anterior, .btn-siguiente) { min-height: 48px; padding: 12px 20px; border: 1px solid #a6d2bf; border-radius: 10px; font: inherit; color: #fff; background: #245840; cursor: pointer; }
+.retos-modulo :is(.btn-anterior, .btn-siguiente):disabled { opacity: .6; cursor: not-allowed; }
+.retos-modulo .word-grid { box-sizing: border-box; width: min(100%, 560px); max-width: 100%; padding: 8px; gap: 4px; }
+.retos-modulo .grid-row { display: grid; grid-template-columns: repeat(10, minmax(0, 1fr)); width: 100%; gap: 4px; }
+.retos-modulo .grid-cell { box-sizing: border-box; width: 100% !important; height: auto !important; min-width: 0; min-height: 0; aspect-ratio: 1; padding: 0 !important; font-size: clamp(.8rem, 2.6vw, 1.15rem) !important; }
+@media(max-width:600px) {
+ .retos-modulo .game-header h2 { font-size: 1.5rem !important; line-height: 1.35; flex-wrap: wrap; }
+ .retos-modulo .words-list { padding: 12px; }
+ .retos-modulo .word-badge { padding: 6px 10px !important; font-size: .8rem !important; }
+ .retos-modulo .grid-row, .retos-modulo .word-grid { gap: 2px; }
+ .retos-modulo .botones-nav > button { width: 100%; }
+ .retos-modulo .contenido-footer { padding: 14px; }
+ .retos-modulo .tutor-ia:not(.tutor-ia--abierto) .tutor-ia__burbuja { display: none; }
+}
+
+/* Los colores no dependen de utilidades de un framework ausente. */
+.retos-modulo .game-card :is(p, label) { color: #e2e8f0 !important; -webkit-text-fill-color: #e2e8f0 !important; }
+.retos-modulo .game-card .game-header p { color: #bdcddd !important; -webkit-text-fill-color: #bdcddd !important; }
+.retos-modulo .game-card .words-title { color: #67e8f9 !important; -webkit-text-fill-color: #67e8f9 !important; }
+.retos-modulo .words-container { display: flex; flex-wrap: wrap; gap: 8px; }
+
+/* Los retos 10–15 también necesitan estilos propios de sopa al abrirse directamente. */
+.retos-modulo .words-list { padding: 16px; margin-block: 20px; border: 1px solid #466477; border-radius: 14px; background: #142333; }
+.retos-modulo .word-badge { display: inline-block; padding: 7px 10px !important; border: 1px solid #61798a !important; border-radius: 10px; background: #243749 !important; color: #f1f5f9 !important; -webkit-text-fill-color: #f1f5f9 !important; font-size: .8rem; font-weight: 600; }
+.retos-modulo .word-grid { border: 1px solid #466477; border-radius: 14px; background: #142333; margin-block: 24px; }
+.retos-modulo .grid-cell { display: flex; align-items: center; justify-content: center; border: 1px solid #61798a !important; border-radius: 6px !important; background: #243749 !important; color: #f1f5f9 !important; -webkit-text-fill-color: #f1f5f9 !important; font-family: inherit; font-weight: 600; cursor: pointer; }
+.retos-modulo .grid-cell.selected { background: #07677c !important; border-color: #a5f3fc !important; }
+.retos-modulo .grid-cell.found, .retos-modulo .word-badge.found { background: #146047 !important; border-color: #86efac !important; color: #fff !important; -webkit-text-fill-color: #fff !important; }
+
+.retos-modulo .word-grid { display: flex; flex-direction: column; align-items: center; margin-inline: auto; }
+.retos-modulo .game-header h2 { color: #f1f5f9 !important; -webkit-text-fill-color: #f1f5f9 !important; }
+/* Un aviso del reto permanece en su tarjeta y no se superpone al tutor flotante. */
+.retos-modulo .avance-mensaje, .retos-modulo .avance-mensaje .avance-texto { position: static !important; inset: auto !important; width: auto !important; height: auto; transform: none !important; z-index: auto; padding: 12px; border-radius: 10px; background: #163d32 !important; color: #f1f5f9 !important; -webkit-text-fill-color: #f1f5f9 !important; }

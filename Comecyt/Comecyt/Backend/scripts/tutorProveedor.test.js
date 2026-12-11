@@ -6,7 +6,14 @@ test('devuelve solo contenido visible',async()=>{assert.equal(await consultarTut
 test('proveedor sin respuesta termina dentro del límite',async()=>{await assert.rejects(consultarTutor([],opciones(()=>new Promise(()=>{}))),e=>e.codigo==='TIEMPO_AGOTADO'&&e.status===504);});
 test('cuerpo que no termina también tiene límite',async()=>{await assert.rejects(consultarTutor([],opciones(async()=>({ok:true,json:()=>new Promise(()=>{})}))),e=>e.codigo==='TIEMPO_AGOTADO');});
 test('razonamiento sin texto no se presenta como éxito',async()=>{await assert.rejects(consultarTutor([],opciones(async()=>({ok:true,json:async()=>({choices:[{message:{content:null,reasoning:'interno'}}]})}))),e=>e.codigo==='RESPUESTA_VACIA');});
-test('cuota agotada tiene un mensaje accionable',async()=>{await assert.rejects(consultarTutor([],opciones(async()=>({ok:false,status:429}))),e=>e.status===429&&e.codigo==='CUOTA_PROVEEDOR');});
+test('cuota agotada se comunica sin gastar un reintento', async () => {
+ let llamadas = 0;
+ await assert.rejects(consultarTutor([], opciones(async () => {
+  llamadas++;
+  return { ok: false, status: 429 };
+ })), error => error.status === 429 && error.codigo === 'CUOTA_PROVEEDOR');
+ assert.equal(llamadas, 1);
+});
 const visible=texto=>({ok:true,json:async()=>({choices:[{message:{content:texto}}]})});
 test('modelo retirado utiliza el router gratuito',async()=>{
  const modelos=[];
@@ -35,4 +42,18 @@ test('cancelar una consulta aborta el proveedor sin reintentos',async()=>{
  control.abort();
  await assert.rejects(pendiente,e=>e.codigo==='CONSULTA_CANCELADA');
  assert.equal(llamadas,1);assert.equal(senal.aborted,true);
+});
+
+
+test('respeta el tiempo de espera del proveedor y lo limita', async () => {
+ for (const [cabecera,espera] of [['12',12],['99999',300],['incorrecto',60]]) {
+  await assert.rejects(consultarTutor([],opciones(async()=>({ok:false,status:429,headers:new Headers({'Retry-After':cabecera})}))),e=>e.reintentarEn===espera);
+ }
+});
+test('el contenido parcial se identifica y cabe en el historial', async () => {
+ const r=await consultarTutor([],opciones(async()=>({ok:true,json:async()=>({choices:[{finish_reason:'length',message:{content:'x'.repeat(6000)}}]})})));
+ assert.ok(r.length<=5000);assert.match(r,/alcanzó su límite/);
+});
+test('un JSON nulo se comunica como respuesta vacía',async()=>{
+ await assert.rejects(consultarTutor([],opciones(async()=>({ok:true,json:async()=>null}))),e=>e.codigo==='RESPUESTA_VACIA');
 });

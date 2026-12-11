@@ -12,7 +12,7 @@ export const useGuardarProgreso = (numContenido, moduloId) => {
     if (pendiente.current) return pendiente.current;
     setCargandoProgreso(true); setEstadoGuardado('guardando'); setErrorGuardado('');
     pendiente.current = api.post('/api/alumno/progreso/actualizar', { modulo_id: moduloId, contenido_id: numContenido }).then(({data}) => {
-      if (!data.success) throw new Error('El servidor no confirmó el avance.');
+      if (data?.success !== true) throw new Error('El servidor no confirmó el avance.');
       setEstadoGuardado(data.guardado === false ? 'vista-previa' : 'guardado');
       if (data.guardado !== false) toast.success('Progreso guardado');
       return true;
@@ -86,6 +86,9 @@ export const useCourseProgress = () => {
                 modulo_id: moduloId,
                 contenido_id: contenidoId,
             });
+
+            if (res.data?.success !== true) return { success: false };
+            if (res.data.guardado === false) return { success: true, guardado: false, vista_previa: true };
 
             // Actualiza estado local solo si el backend confirma
             const key = `m${moduloId}_c${contenidoId}`;

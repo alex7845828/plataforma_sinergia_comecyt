@@ -3,6 +3,7 @@ import assert from 'node:assert/strict';
 import express from 'express';
 import { pool } from '../config/database.js';
 import certificados from '../routes/certificados.js';
+import { VERSION_CONSTANCIA } from '../services/constanciaPdf.js';
 import { consultarArchivoCertificado } from '../services/archivoCertificado.js';
 
 test('un folio v2 registrado informa que falta el PDF y uno inventado no revela datos', async t => {
@@ -27,6 +28,11 @@ test('un folio v2 registrado informa que falta el PDF y uno inventado no revela 
       assert.match(pagina, /no permite autenticar una copia/);
       assert.doesNotMatch(pagina, /<h1>Constancia registrada<\/h1>/);
     }
+    const actualInexistente = await fetch(
+      `${origen}/api/certificados/verificar/Constancia_AGORA_M1_${VERSION_CONSTANCIA}_00000000-0000-4000-8000-000000000000`
+    );
+    assert.equal(actualInexistente.status, 404);
+    assert.match(await actualInexistente.text(), /No se encontró una constancia vigente/);
     const falso = await fetch(`${origen}/api/certificados/verificar/Constancia_AGORA_M11_v2_00000000-0000-4000-8000-000000000000`);
     assert.equal(falso.status, 404);
     const malformado = await fetch(`${origen}/api/certificados/verificar/Constancia_AGORA_M11_v1_00000000-0000-4000-8000-000000000000`);

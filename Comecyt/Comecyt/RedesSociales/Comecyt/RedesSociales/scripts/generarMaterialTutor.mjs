@@ -1,10 +1,11 @@
 import { readFile, writeFile } from 'node:fs/promises';
 import { createHash } from 'node:crypto';
+import { fileURLToPath } from 'node:url';
 import { build } from 'esbuild';
 import { parse } from '@babel/parser';
 const root=new URL('../',import.meta.url);
 const catalogo=JSON.parse(await readFile(new URL('src/curso/catalogo.json',root),'utf8'));
-const bundle=await build({stdin:{contents:`export {materialPorModulo} from './src/curso/apoyosAprendizaje.js'; export {practicasGuiadas} from './src/curso/practicasGuiadas.js';`,resolveDir:new URL('.',root).pathname.replace(/^\/(?:([A-Za-z]):)/,'$1:')},bundle:true,write:false,format:'esm',platform:'node'});
+const bundle=await build({stdin:{contents:`export {materialPorModulo} from './src/curso/apoyosAprendizaje.js'; export {practicasGuiadas} from './src/curso/practicasGuiadas.js';`,resolveDir:fileURLToPath(root)},bundle:true,write:false,format:'esm',platform:'node'});
 const {materialPorModulo,practicasGuiadas}=await import('data:text/javascript;base64,'+Buffer.from(bundle.outputFiles[0].text).toString('base64'));
 const limpiar=s=>s.replace(/\s+/g,' ').trim();
 function texto(n){if(n.type==='JSXText')return n.value;if(n.type==='JSXExpressionContainer'&&n.expression.type==='StringLiteral')return n.expression.value;return (n.children||[]).map(texto).join(' ');}
@@ -21,4 +22,13 @@ for(const m of catalogo)for(const [i,l]of m.lecciones.entries()){
  const parrafos=bloques.flatMap(b=>b.parrafos);if(!parrafos.length)throw Error('Sin material '+m.id+'/'+(i+1));
  material[`${m.id}:${i+1}`]={modulo_id:m.id,numero:i+1,titulo:l.nombre,modulo:m.titulo,objetivos,bloques,resumen:parrafos.slice(0,3),practica:practica?{titulo:practica.titulo,pasos:practica.pasos,actividad:practica.actividad}:null,fuentes,lectura_minutos:Math.max(2,Math.ceil(parrafos.join(' ').split(/\s+/).length/150)),revision:createHash('sha256').update(JSON.stringify({bloques,objetivos})).digest('hex').slice(0,12)};
 }
-await writeFile(new URL('src/curso/materialTutor.json',root),JSON.stringify(material,null,2)+'\n');console.log(Object.keys(material).length+' lecciones educativas exportadas; sin código ni exámenes.');
+const destino=new URL('src/curso/materialTutor.json',root);
+const generado=JSON.stringify(material,null,2)+'\n';
+if(process.argv.includes('--check')){
+ const actual=JSON.parse(await readFile(destino,'utf8'));
+ if(JSON.stringify(actual)!==JSON.stringify(material))throw new Error('El material del tutor no coincide con las lecciones. Ejecuta npm run tutor:material y revisa los cambios.');
+ console.log(Object.keys(material).length+' lecciones sincronizadas con el tutor; evaluaciones excluidas.');
+}else{
+ await writeFile(destino,generado);
+ console.log(Object.keys(material).length+' lecciones educativas exportadas; sin código ni exámenes.');
+}

@@ -20,7 +20,7 @@ export const verifyToken = async (req, res, next) => {
         const rol=decoded.rol||decoded.role;
         if(!['admin','docente','alumno'].includes(rol)||!Number.isInteger(decoded.id)||decoded.id<1||typeof decoded.correo!=='string'||(decoded.rol&&decoded.role&&decoded.rol!==decoded.role))return res.status(401).json({error:'Sesión no válida.',codigo:'SESION_VENCIDA'});
         if ((decoded.rol === 'admin' || decoded.role === 'admin') && !esSesionAdminAutorizada(decoded)) {
-            return res.status(403).json({ error: 'La sesión administrativa ya no está autorizada. Inicia sesión de nuevo.' });
+            return res.status(403).json({ error: 'La sesión administrativa ya no está autorizada. Inicia sesión de nuevo.', codigo: 'SESION_VENCIDA' });
         }
         if (['alumno','docente'].includes(decoded.rol || decoded.role) &&
             (decoded.sesion_version || 0) !== await versionSesion(pool,decoded.rol || decoded.role,decoded.id)) {
@@ -59,7 +59,7 @@ export const verifyDocente = async (req, res, next) => {
 
     try {
         const [[docente]] = await pool.query('SELECT docente_id, correo FROM DOCENTE WHERE docente_id = ?', [req.user.id ?? null]);
-        if (!docente) return res.status(401).json({ error: 'Tu cuenta docente ya no está disponible. Inicia sesión nuevamente.' });
+        if (!docente) return res.status(401).json({ error: 'Tu cuenta docente ya no está disponible. Inicia sesión nuevamente.', codigo: 'SESION_VENCIDA' });
         // El ID conserva la sesión al editar el perfil; la identidad de auditoría usa el correo vigente.
         req.user.correo = docente.correo;
         req.docente = docente;

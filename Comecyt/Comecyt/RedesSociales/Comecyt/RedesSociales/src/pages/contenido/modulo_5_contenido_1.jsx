@@ -5,7 +5,6 @@ import { useNavigate } from "react-router-dom";
 import axios from "../../context/api";
 import { Clock, FileText, Trophy, XCircle, CheckCircle } from "lucide-react";
 import confetti from "canvas-confetti";
-import { useCourseProgress } from "@/hooks/useGuardarProgreso";
 import "@/Css/modulo_5_contenido_1.css"; // Reutiliza el mismo CSS
 
 const API_URL = import.meta.env.VITE_API_URL || "";
@@ -45,10 +44,6 @@ function RetoFormularioModulo5_1() {
     });
 
     const navigate = useNavigate();
-
-    const {
-        completeActivity
-    } = useCourseProgress();
 
     const lanzarConfeti = () => {
         const duration = 3000;
@@ -149,7 +144,6 @@ function RetoFormularioModulo5_1() {
 
         if (aciertos >= CALIFICACION_MINIMA) {
             lanzarConfeti();
-            completeActivity(MODULO_ID, NUM_CONTENIDO);
         }
     };
 
@@ -210,7 +204,7 @@ function RetoFormularioModulo5_1() {
                 <div className="timer-display">
                     <Clock size={20} />
                     <span className={tiempoRestante < 30 ? "tiempo-critico" : ""}>
-                        {formatearTiempo(tiempoRestante)}
+                        {modoLibre ? "Modo repaso" : formatearTiempo(tiempoRestante)}
                     </span>
                 </div>
             </header>
