@@ -22,7 +22,7 @@ jobs:
       - name: Comprobar Vercel, Railway y el catálogo
         shell: bash
         env:
-          FRONTEND_URL: https://agora-revision-diseno.vercel.app
+          FRONTEND_URL: https://agora-comecyt.vercel.app
           BACKEND_URL: https://plataformasinergiacomecyt-production.up.railway.app
         run: |
           for intento in 1 2 3 4 5 6; do
