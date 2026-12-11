@@ -138,14 +138,32 @@ router.post("/generar", verifyToken, verifyAlumno, alumnoActual, async (req, res
   }
 });
 
-router.get("/descargar/:nombre", (req, res) => {
-  const { nombre } = req.params;
-  if (nombre !== path.basename(nombre) || !nombre.endsWith(".pdf")) {
-    return res.status(404).json({ error: "Constancia no encontrada." });
-  }
-  return res.download(nombre, { root: directorio }, error => {
-    if (error && !res.headersSent) res.status(error.status === 404 ? 404 : 500).json({ error: "No se pudo abrir la constancia." });
-  });
-});
+function servirConstanciaRegistrada(adjunto) {
+  return async (req, res) => {
+    const { nombre } = req.params;
+    if (nombre !== path.win32.basename(nombre) || !/\.pdf$/i.test(nombre)) {
+      return res.status(404).json({ error: "Constancia no encontrada." });
+    }
+
+    const [[registro]] = await pool.query(`
+      SELECT 1 FROM CERTIFICADO
+      WHERE ruta_certificado = ?
+         OR SUBSTRING_INDEX(REPLACE(ruta_certificado, CHAR(92), '/'), '/', -1) = ?
+      LIMIT 1
+    `, [nombre, nombre]);
+    if (!registro) return res.status(404).json({ error: "Constancia no encontrada." });
+
+    const alFinalizar = error => {
+      if (error && !res.headersSent) {
+        res.status(error.status === 404 ? 404 : 500).json({ error: "No se pudo abrir la constancia." });
+      }
+    };
+    if (adjunto) return res.download(nombre, { root: directorio }, alFinalizar);
+    return res.sendFile(nombre, { root: directorio }, alFinalizar);
+  };
+}
+
+export const mostrarConstanciaRegistrada = servirConstanciaRegistrada(false);
+router.get("/descargar/:nombre", servirConstanciaRegistrada(true));
 
 export default router;

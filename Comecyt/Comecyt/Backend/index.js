@@ -28,7 +28,7 @@ import alumnoRoutes from "./routes/alumnoRoutes.js";
 import modulosRoutes from "./routes/modulosRoutes.js";
 import adminRoutes from "./routes/adminRoutes.js";
 import docenteRoutes from "./routes/docenteRoutes.js";
-import certificadosRoutes from "./routes/certificados.js";
+import certificadosRoutes, { mostrarConstanciaRegistrada } from "./routes/certificados.js";
 
 dotenv.config();
 
@@ -54,7 +54,7 @@ for (const directorio of [directorioAvatares, directorioCertificados]) {
   fs.mkdirSync(directorio, { recursive: true });
 }
 app.use('/avatars', express.static(directorioAvatares));
-app.use('/certificados', express.static(directorioCertificados));
+app.get('/certificados/:nombre', mostrarConstanciaRegistrada);
 
 const storage = multer.diskStorage({
   destination: directorioAvatares,
