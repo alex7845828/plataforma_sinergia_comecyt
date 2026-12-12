@@ -4,10 +4,11 @@ import { useAuth } from "../context/auth";
 import useConsultaDocente from "../hooks/useConsultaDocente";
 import { CabeceraDocente, EstadoConsultaDocente } from "../Components/docente/DocenteUI";
 import { PORTADAS_MODULOS } from "../curso/portadasModulos";
+import { toast } from "../services/alertas";
 
 export default function PerfilDocente() {
   const consulta = useConsultaDocente("/api/docente/datos", "post");
-  const { api, actualizarUsuario } = useAuth();
+  const { api, actualizarUsuario, logout } = useAuth();
   const [borrador, setBorrador] = useState(null);
   const [cambiarClave, setCambiarClave] = useState(false);
   const [ocupado, setOcupado] = useState(false);
@@ -33,7 +34,8 @@ export default function PerfilDocente() {
     setOcupado(true); setMensaje(null);
     try {
       await api.put("/api/docente/password", { password_actual: form.get("password_actual"), nueva_contrasena: nueva });
-      setCambiarClave(false); setMensaje({ texto: "Tu contraseña se actualizó correctamente." });
+      logout();
+      void toast.success("Contraseña actualizada. Ingresa nuevamente con tu nueva contraseña.");
     } catch (error) { setMensaje({ error: true, texto: error.response?.data?.error || "No pudimos actualizar tu contraseña." }); }
     finally { setOcupado(false); }
   }

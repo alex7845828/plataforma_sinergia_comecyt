@@ -1,5 +1,4 @@
 import { limitarAcceso } from '../middleware/limitarAcceso.js';
-import { versionSesion } from '../services/alcanceDocente.js';
 import recuperacionRoutes from './recuperacion.js';
 import { validarRegistro } from '../middleware/validarRegistro.js';
 import { JWT_SECRET } from "../config/seguridad.js";
@@ -135,13 +134,23 @@ router.post(["/login", "/login-universal"], async (req, res) => {
         }
         let user = null;
 
-        let [users] = await pool.query("SELECT alumno_id as id, nombre, apellido, correo, contraseña, 'alumno' as rol, 'ALUMNO' as tabla FROM ALUMNO WHERE correo = ?", [correo]);
+        let [users] = await pool.query(`
+            SELECT a.alumno_id AS id, a.nombre, a.apellido, a.correo, a.contraseña,
+                'alumno' AS rol, 'ALUMNO' AS tabla, COALESCE(s.version, 0) AS sesion_version
+            FROM ALUMNO a
+            LEFT JOIN sesiones_version s ON s.rol = 'alumno' AND s.cuenta_id = a.alumno_id
+            WHERE a.correo = ?
+        `, [correo]);
         if (users.length) user = users[0];
 
         // 2. Si no está, buscar en DOCENTE
         if (!user) {
             [users] = await pool.query(
-                "SELECT docente_id as id, nombre, apellido, correo, contraseña, 'docente' as rol, 'DOCENTE' as tabla FROM DOCENTE WHERE correo =?",
+                `SELECT d.docente_id AS id, d.nombre, d.apellido, d.correo, d.contraseña,
+                    'docente' AS rol, 'DOCENTE' AS tabla, COALESCE(s.version, 0) AS sesion_version
+                 FROM DOCENTE d
+                 LEFT JOIN sesiones_version s ON s.rol = 'docente' AND s.cuenta_id = d.docente_id
+                 WHERE d.correo = ?`,
                 [correo]
             );
             if (users.length > 0) {
@@ -162,7 +171,7 @@ router.post(["/login", "/login-universal"], async (req, res) => {
         }
 
         const token = jwt.sign(
-            { id: user.id, rol: user.rol, correo: user.correo, sesion_version: await versionSesion(pool,user.rol,user.id) },
+            { id: user.id, rol: user.rol, correo: user.correo, sesion_version: user.sesion_version },
             JWT_SECRET,
             { expiresIn: "24h" }
         );

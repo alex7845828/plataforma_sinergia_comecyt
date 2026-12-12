@@ -9,16 +9,17 @@ import express from 'express';
 import jwt from 'jsonwebtoken';
 import { pool } from '../config/database.js';
 import docenteRoutes from '../routes/docenteRoutes.js';
+import authRoutes from '../routes/authRoutes.js';
 import { ADMIN_USUARIO, ADMIN_VERSION } from '../config/administrador.js';
 import { resumirCalificaciones, cargarPanelDocente } from '../services/panelDocente.js';
 import { cambiarClaveDocente } from '../services/claveDocente.js';
 import { consultarArchivoCertificado } from '../services/archivoCertificado.js';
 
-const app=express();app.use(express.json());app.use('/api/docente',docenteRoutes);
+const app=express();app.use(express.json());app.use('/api/docente',docenteRoutes);app.use('/api/auth',authRoutes);
 const server=app.listen(0,'127.0.0.1');await new Promise(r=>server.once('listening',r));
 const firmar=user=>jwt.sign(user,process.env.JWT_SECRET||'secreto_temporal');
-async function request(ruta,token,body,method='GET') {
- const res=await fetch(`http://127.0.0.1:${server.address().port}/api/docente${ruta}`,{method,headers:{'Content-Type':'application/json',...(token?{Authorization:`Bearer ${token}`}:{})},...(body?{body:JSON.stringify(body)}:{})});
+async function request(ruta,token,body,method='GET',area='docente') {
+ const res=await fetch(`http://127.0.0.1:${server.address().port}/api/${area}${ruta}`,{method,headers:{'Content-Type':'application/json',...(token?{Authorization:`Bearer ${token}`}:{})},...(body?{body:JSON.stringify(body)}:{})});
  return {status:res.status,data:await res.json()};
 }
 
@@ -71,11 +72,35 @@ test('Panel docente: cifras, promedios, archivos y cuenta',async t=>{
     await db.beginTransaction();const hash=await bcrypt.hash('Actual123',4);
     const [r]=await db.query('INSERT INTO DOCENTE(nombre,apellido,correo,contraseña) VALUES(?,?,?,?)',['Prueba','Temporal',`${randomUUID()}@example.invalid`,hash]);
     assert.equal((await cambiarClaveDocente(db,r.insertId,undefined,'Nueva123')).status,400);
+    assert.equal((await cambiarClaveDocente(db,r.insertId,'Actual123','á'.repeat(37))).status,400);
     assert.equal((await cambiarClaveDocente(db,r.insertId,'Incorrecta','Nueva123')).status,401);
     const [[antes]]=await db.query('SELECT contraseña FROM DOCENTE WHERE docente_id=?',[r.insertId]);assert.equal(antes.contraseña,hash);
     assert.equal((await cambiarClaveDocente(db,r.insertId,'Actual123','Nueva123')).status,200);
     const [[despues]]=await db.query('SELECT contraseña FROM DOCENTE WHERE docente_id=?',[r.insertId]);assert.ok(await bcrypt.compare('Nueva123',despues.contraseña));
    }finally{await db.rollback();db.release();}
+  });
+  await t.test('el cambio de contraseña revoca las sesiones anteriores y permite iniciar con la nueva',async()=>{
+    const correo = `rotacion-${randomUUID()}@example.invalid`;
+    const contraseña = 'TemporalDocente123!';
+    const nueva = 'RenovadaDocente123!';
+    const [docentePrueba] = await pool.query(
+      'INSERT INTO DOCENTE(nombre,apellido,correo,contraseña) VALUES (?,?,?,?)',
+      ['Prueba','Rotación',correo,await bcrypt.hash(contraseña,4)]
+    );
+    try {
+      const acceder = clave => request('/login',null,{correo,contraseña:clave},'POST','auth');
+      const anterior = await acceder(contraseña);
+      assert.equal(anterior.status,200);
+      assert.equal((await request('/password',anterior.data.token,{password_actual:contraseña,nueva_contrasena:nueva},'PUT')).status,200);
+      assert.equal((await request('/panel',anterior.data.token)).status,401);
+      assert.equal((await acceder(contraseña)).status,401);
+      const vigente = await acceder(nueva);
+      assert.equal(vigente.status,200);
+      assert.equal((await request('/panel',vigente.data.token)).status,200);
+    } finally {
+      await pool.query("DELETE FROM sesiones_version WHERE rol = 'docente' AND cuenta_id = ?",[docentePrueba.insertId]);
+      await pool.query('DELETE FROM DOCENTE WHERE docente_id = ?',[docentePrueba.insertId]);
+    }
   });
   await t.test('distingue archivos PDF existentes de referencias rotas sin exponer rutas internas',async()=>{
    const dir=await mkdtemp(path.join(tmpdir(),'agora-cert-test-'));

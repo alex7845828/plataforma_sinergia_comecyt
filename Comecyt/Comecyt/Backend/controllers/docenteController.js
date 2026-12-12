@@ -48,8 +48,19 @@ export const actualizarDatosDocente = async (req, res) => {
 
 // 🔹 Cambiar contraseña del docente
 export const cambiarPasswordDocente = async (req, res) => {
-  const resultado = await cambiarClaveDocente(pool, req.user.id, req.body.password_actual, req.body.nueva_contrasena);
-  res.status(resultado.status).json(resultado);
+  const { password_actual, nueva_contrasena } = req.body ?? {};
+  const db = await pool.getConnection();
+  try {
+    await db.beginTransaction();
+    const resultado = await cambiarClaveDocente(db, req.user.id, password_actual, nueva_contrasena);
+    await db.commit();
+    return res.status(resultado.status).json(resultado);
+  } catch (error) {
+    await db.rollback();
+    throw error;
+  } finally {
+    db.release();
+  }
 };
 
 
